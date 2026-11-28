@@ -1,5 +1,12 @@
 {
     "T20A": {
+        "Zapera": {
+            "Acertou": "Hit",
+            "Errou": "Miss",
+            "Def": "Def",
+            "Natural": "natural {n}",
+            "Margem": "by {n}"
+        },
         "Settings": {
             "EnabledName": "Ativar tema visual",
             "EnabledHint": "Liga o módulo inteiro: fichas, janelas e chat. Recarrega a página.",

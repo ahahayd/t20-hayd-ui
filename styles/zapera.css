@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Integração com o T20 Zapera's Automations (scripts/integracao-zapera.mjs)
+   Só vale dentro das mensagens que a UI estiliza (.t20a-chat-msg). As cores
+   de acerto e erro seguem o fundo da mensagem, como o crítico e a falha.
+   ========================================================================== */
+
+.t20a-chat-msg.t20a-chat-player { --t20a-z-ok: #1e7a2a; --t20a-z-nao: #b3261e; }
+.t20a-chat-msg.t20a-chat-npc    { --t20a-z-ok: #6fdc7d; --t20a-z-nao: #ff7a6e; }
+
+.t20a-chat-msg .t20a-z-ok  { color: var(--t20a-z-ok); }
+.t20a-chat-msg .t20a-z-nao { color: var(--t20a-z-nao); }
+
+/* ── Faixas de resultado: acerto contra a Defesa e testes de resistência ── */
+.t20a-chat-msg .t20-result-banner {
+    --t20a-z-cor: var(--t20a-chat-texto-suave);
+    margin: 4px 0 0 !important;
+    padding: 3px 8px !important;
+    border-radius: 5px !important;
+    border: 1px solid color-mix(in srgb, var(--t20a-z-cor) 40%, transparent) !important;
+    border-left: 3px solid var(--t20a-z-cor) !important;
+    background: color-mix(in srgb, var(--t20a-z-cor) 12%, transparent) !important;
+    color: var(--t20a-chat-texto) !important;
+    font-weight: 700;
+    text-align: left;
+}
+.t20a-chat-msg .t20-result-banner.success { --t20a-z-cor: var(--t20a-z-ok); }
+.t20a-chat-msg .t20-result-banner.failure { --t20a-z-cor: var(--t20a-z-nao); }
+.t20a-chat-msg .t20-result-banner .t20a-z-ok,
+.t20a-chat-msg .t20-result-banner .t20a-z-nao { margin-right: 3px; }
+
+/* Acerto/erro refeito pela UI: alvo à esquerda, resultado à direita. */
+.t20a-chat-msg .t20a-z-defesas { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+.t20a-chat-msg .t20a-z-defesas .t20-result-banner { margin: 0 !important; }
+.t20a-chat-msg .t20a-z-defesa {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.t20a-chat-msg .t20a-z-defesa-alvo {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    min-width: 0;
+    font-weight: 400;
+}
+.t20a-chat-msg .t20a-z-defesa-alvo > i { color: var(--t20a-chat-texto-suave); font-size: 0.9em; }
+.t20a-chat-msg .t20a-z-defesa-alvo b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t20a-chat-msg .t20a-z-defesa-valor { color: var(--t20a-chat-texto-suave); font-size: 0.9em; white-space: nowrap; }
+.t20a-chat-msg .t20a-z-defesa-resultado {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    color: var(--t20a-z-cor);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+.t20a-chat-msg .t20a-z-defesa-resultado em {
+    color: var(--t20a-chat-texto-suave);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.9em;
+}
+
+/* Bloco da rolagem de ataque com um alvo: a borda já conta o resultado. */
+.t20a-chat-novo .t20a-rolagem--acertou { border-color: color-mix(in srgb, var(--t20a-z-ok) 60%, transparent); }
+.t20a-chat-novo .t20a-rolagem--errou   { border-color: color-mix(in srgb, var(--t20a-z-nao) 60%, transparent); }
+
+/* ── Caixas com botões: sustentar, sangrando, em chamas, confuso, cura acelerada ── */
+.t20a-chat-msg .t20-sustain-prompt {
+    margin: 4px 0 !important;
+    padding: 6px 8px !important;
+    border-radius: 6px !important;
+    border: 1px solid color-mix(in srgb, var(--t20a-chat-texto) 18%, transparent) !important;
+    border-left: 3px solid var(--t20a-chat-cor-marca, var(--t20a-chat-cor)) !important;
+    background: color-mix(in srgb, var(--t20a-chat-texto) 6%, transparent) !important;
+    color: var(--t20a-chat-texto) !important;
+}
+.t20a-chat-msg .t20-sustain-prompt .t20-sustain-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px !important;
+    color: var(--t20a-chat-texto) !important;
+    font-weight: 800;
+}
+.t20a-chat-msg .t20-sustain-prompt .t20-sustain-title i { color: var(--t20a-chat-cor) !important; }
+.t20a-chat-msg .t20-sustain-prompt .t20-sustain-body { margin-bottom: 6px !important; }
+.t20a-chat-msg .t20-sustain-prompt .confuso-result { color: var(--t20a-z-nao) !important; }
+.t20a-chat-msg .t20-sustain-prompt .t20-sustain-body i[style] { color: var(--t20a-z-ok) !important; }
+
+.t20a-chat-msg .t20-sustain-prompt .sustain-yes,
+.t20a-chat-msg .t20-sustain-prompt .sustain-no,
+.t20a-chat-msg .t20-sortudo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 26px;
+    padding: 3px 8px !important;
+    border-radius: 5px !important;
+    border: 1px solid color-mix(in srgb, var(--t20a-chat-texto) 25%, transparent) !important;
+    background: color-mix(in srgb, var(--t20a-chat-texto) 8%, transparent) !important;
+    color: var(--t20a-chat-texto) !important;
+    font-family: inherit !important;
+    font-weight: 700;
+    text-shadow: none !important;
+    cursor: pointer;
+}
+.t20a-chat-msg .t20-sustain-prompt .sustain-yes i { color: var(--t20a-z-ok); }
+.t20a-chat-msg .t20-sustain-prompt .sustain-no i  { color: var(--t20a-z-nao); }
+.t20a-chat-msg .t20-sortudo-btn i { color: var(--t20a-chat-cor); }
+.t20a-chat-msg .t20-sustain-prompt .sustain-yes:hover:not(:disabled),
+.t20a-chat-msg .t20-sustain-prompt .sustain-no:hover:not(:disabled),
+.t20a-chat-msg .t20-sortudo-btn:hover {
+    background: color-mix(in srgb, var(--t20a-chat-cor) 18%, transparent) !important;
+    border-color: var(--t20a-chat-cor) !important;
+}
+.t20a-chat-msg .t20-sustain-prompt .sustain-yes:disabled,
+.t20a-chat-msg .t20-sustain-prompt .sustain-no:disabled { opacity: 0.45; cursor: default; }
+
+/* ── Tabelas: testes opostos e condições em 0 PV ─────────────────────────── */
+.t20a-chat-msg .t20-opposed-table,
+.t20a-chat-msg .t20-condition-table {
+    width: 100%;
+    margin: 4px 0 0;
+    border-collapse: collapse;
+    border: none;
+    background: none;
+    color: var(--t20a-chat-texto);
+}
+.t20a-chat-msg .t20-opposed-table th,
+.t20a-chat-msg .t20-condition-table th {
+    padding: 2px 4px;
+    font-size: 0.85em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--t20a-chat-texto-suave);
+    background: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--t20a-chat-texto) 20%, transparent);
+    text-align: left;
+}
+.t20a-chat-msg .t20-opposed-table td,
+.t20a-chat-msg .t20-condition-table td {
+    padding: 2px 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--t20a-chat-texto) 8%, transparent);
+}
+.t20a-chat-msg .t20-opposed-table tr:nth-child(even),
+.t20a-chat-msg .t20-condition-table tr:nth-child(even) { background: none; }
+.t20a-chat-msg .t20-opposed-row.passed { color: var(--t20a-chat-texto); font-weight: 700; }
+.t20a-chat-msg .t20-opposed-row.failed { color: var(--t20a-chat-texto-suave); }
+.t20a-chat-msg .t20-nat20 { color: var(--t20a-chat-cor); font-weight: 700; }
+.t20a-chat-msg .t20-contest-token,
+.t20a-chat-msg .t20-perc-token { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }

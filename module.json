@@ -15,7 +15,8 @@
     }
   ],
   "esmodules": [
-    "scripts/main.mjs"
+    "scripts/main.mjs",
+    "scripts/integracao-zapera.mjs"
   ],
   "styles": [
     {
@@ -28,7 +29,8 @@
     "styles/ficha-hayd.css",
     "styles/ficha-ameaca.css",
     "styles/ficha-mestre.css",
-    "styles/journal-layout.css"
+    "styles/journal-layout.css",
+    "styles/zapera.css"
   ],
   "languages": [
     {
