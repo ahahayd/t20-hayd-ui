@@ -21,13 +21,30 @@ import {
     ferramentasGMTools, abrirPainelEngenhocas, resetarEngenhocas, abrirPainelAutomacoes, abrirEscriba, abrirGrimorio, ehMagiaDeMago
 } from "./integracao-gmtools.mjs";
 import { MOEDAS, gastar, receber, totalEmTC } from "./carteira.mjs";
+import {
+    ENQUADRAMENTO_PADRAO, ENQUADRAMENTO_RETRATO, ZOOM_MIN, ZOOM_MAX, normalizarEnquadramento, arrastarEnquadramento
+} from "./banner-enquadramento.mjs";
 
 const MODULE_ID = "t20-hayd-ui";
 const TEMPLATES = `modules/${MODULE_ID}/templates/ficha`;
 const BANNER = `modules/${MODULE_ID}/assets/fundos/header-tormenta-horizontal.webp`;
 /** Arte do cabeçalho (flag do ator, escolhida em "Configurar ficha"). */
 const FLAG_ARTE_CABECALHO = "arteCabecalho";
-const ARTES_CABECALHO = ["tormenta", "deuses-positivo", "deuses-negativo"];
+const ARTES_CABECALHO = ["tormenta", "deuses-positivo", "deuses-negativo", "personalizada"];
+/** Caminho da imagem enviada para o banner. Fica guardado ao trocar de arte, para poder voltar a ela. */
+const FLAG_BANNER = "bannerPersonalizado";
+/** Enquadramento dessa imagem: { x, y, zoom } (ver banner-enquadramento.mjs). */
+const FLAG_ENQUADRAMENTO = "bannerEnquadramento";
+/**
+ * Enquadramento da arte do personagem no retrato: { src, x, y, zoom }. Só vale
+ * enquanto a imagem do ator for a mesma `src`: trocada por outro caminho (config
+ * do ator, outro módulo), volta ao padrão em vez de cortar a imagem nova errado.
+ */
+const FLAG_ENQUADRAMENTO_RETRATO = "retratoEnquadramento";
+function lerEnquadramentoRetrato(actor) {
+    const salvo = actor?.getFlag?.(MODULE_ID, FLAG_ENQUADRAMENTO_RETRATO);
+    return normalizarEnquadramento(salvo?.src === actor?.img ? salvo : null, ENQUADRAMENTO_RETRATO);
+}
 /**
  * Opções da lista "Arte do cabeçalho" → flags do ator que cada uma grava. As
  * Gravuras com e sem recoloração e o "Sem arte" usam as flags arteOriginal e
@@ -38,12 +55,51 @@ const OPCOES_ARTE = {
     "tormenta-original": { rotulo: "T20A.Ficha.ArteTormentaOriginal", flags: { arteCabecalho: "tormenta", arteOriginal: true, semArte: false } },
     "deuses-positivo": { rotulo: "T20A.Ficha.ArteDeusesPositivo", flags: { arteCabecalho: "deuses-positivo", semArte: false } },
     "deuses-negativo": { rotulo: "T20A.Ficha.ArteDeusesNegativo", flags: { arteCabecalho: "deuses-negativo", semArte: false } },
+    personalizada: { rotulo: "T20A.Ficha.ArtePersonalizada", flags: { arteCabecalho: "personalizada", semArte: false } },
     "sem-arte": { rotulo: "T20A.Ficha.SemArte", flags: { semArte: true } }
 };
 /** Arte escolhida para o personagem; "tormenta" (as gravuras originais) por padrão. */
 export function lerArteCabecalho(actor) {
     const arte = actor?.getFlag?.(MODULE_ID, FLAG_ARTE_CABECALHO);
+    if (arte === "personalizada" && !lerBannerPersonalizado(actor)) return "tormenta";
     return ARTES_CABECALHO.includes(arte) ? arte : "tormenta";
+}
+/** Imagem enviada para o banner deste personagem, ou null. */
+function lerBannerPersonalizado(actor) {
+    const caminho = actor?.getFlag?.(MODULE_ID, FLAG_BANNER);
+    return typeof caminho === "string" && caminho.trim() ? caminho : null;
+}
+/**
+ * Caminho do banner pronto para o url('...') da variável CSS. Endereço completo
+ * (armazenamento S3, por exemplo) não passa pelo getRoute, que o quebraria; aspas
+ * e barra invertida vão codificadas para não fecharem a string do CSS.
+ */
+function rotaBanner(caminho) {
+    const url = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(caminho) ? caminho : foundry.utils.getRoute(caminho);
+    return url.replace(/['\\]/g, (c) => (c === "'" ? "%27" : "%5C"));
+}
+/**
+ * Abre o seletor de arquivos do Foundry (que também envia imagens) e, ao escolher,
+ * grava a imagem e passa a usá-la como arte do cabeçalho. Imagem nova começa
+ * centralizada: o enquadramento da anterior não faria sentido nela.
+ */
+function escolherBanner(actor, { aoEscolher, ...posicao } = {}) {
+    // Sem essa permissão o seletor simplesmente não abre (mesmo aviso do retrato)
+    if (!game.user.can("FILES_BROWSE")) return ui.notifications.warn(game.i18n.localize("T20A.Ficha.SemPermissaoArquivos"));
+    const fp = new foundry.applications.apps.FilePicker.implementation({
+        type: "image",
+        current: lerBannerPersonalizado(actor) ?? "",
+        callback: async (caminho) => {
+            await actor.update({
+                [`flags.${MODULE_ID}.${FLAG_BANNER}`]: caminho,
+                [`flags.${MODULE_ID}.${FLAG_ENQUADRAMENTO}`]: { ...ENQUADRAMENTO_PADRAO },
+                ...Object.fromEntries(Object.entries(OPCOES_ARTE.personalizada.flags).map(([k, v]) => [`flags.${MODULE_ID}.${k}`, v]))
+            });
+            aoEscolher?.();
+        },
+        ...posicao
+    });
+    return fp.browse();
 }
 /** Artes oferecidas às fichas do mestre (Personagem do Mestre e Ameaça). */
 const OPCOES_ARTE_MESTRE = ["deuses-positivo", "deuses-negativo", "tormenta-original", "sem-arte"];
@@ -268,6 +324,12 @@ Hooks.on("renderDocumentSheetConfig", (app, html) => {
         <p class="hint">${game.i18n.localize("T20A.Ficha.ArteCabecalhoHint")}</p>`;
     const seletorArte = grupoArte.querySelector("select");
     seletorArte.addEventListener("change", () => {
+        // Ainda sem imagem: pede uma. A lista só muda ao escolher, porque dá para cancelar o seletor.
+        if (seletorArte.value === "personalizada" && !lerBannerPersonalizado(doc)) {
+            seletorArte.value = opcaoArteAtual(doc);
+            escolherBanner(doc, { aoEscolher: () => { seletorArte.value = "personalizada"; } });
+            return;
+        }
         const { flags } = OPCOES_ARTE[seletorArte.value];
         doc.update(Object.fromEntries(Object.entries(flags).map(([k, v]) => [`flags.${MODULE_ID}.${k}`, v])));
     });
@@ -302,9 +364,9 @@ Hooks.on("renderDocumentSheetConfig", (app, html) => {
         const fichaHayd = !grupo.hidden;
         // Nas fichas do sistema, a arte só existe com a estilização de interface ligada
         grupoArte.hidden = !fichaHayd && !estiloInterfaceLigado();
-        // As artes dos Deuses são só da Ficha Hayd
+        // As artes dos Deuses e a imagem personalizada são só da Ficha Hayd
         for (const opcao of seletorArte.options) {
-            if (opcao.value.startsWith("deuses-")) opcao.disabled = !fichaHayd;
+            if (opcao.value.startsWith("deuses-") || opcao.value === "personalizada") opcao.disabled = !fichaHayd;
         }
     };
     seletor.addEventListener("change", atualizar);
@@ -613,7 +675,12 @@ function criarClasseFicha(Base) {
                 lateral: estado.lateral,
                 lateralAba,
                 // url() numa variável CSS resolve relativo à folha de estilo: manda o caminho absoluto
-                banner: foundry.utils.getRoute(BANNER),
+                banner: lerArteCabecalho(actor) === "personalizada"
+                    ? rotaBanner(lerBannerPersonalizado(actor))
+                    : foundry.utils.getRoute(BANNER),
+                bannerEnquadramento: normalizarEnquadramento(actor.getFlag(MODULE_ID, FLAG_ENQUADRAMENTO)),
+                podeAjustarBanner: desbloqueada && lerArteCabecalho(actor) === "personalizada"
+                    && actor.getFlag(MODULE_ID, "semArte") !== true,
                 escudo: foundry.utils.getRoute(`modules/${MODULE_ID}/assets/icones/escudo-defesa.webp`),
                 selo: rotaSelo(actor.getFlag(MODULE_ID, FLAG_SELO_CD)),
                 // Sugestões do campo de devoção: só os nomes que têm ícone
@@ -625,6 +692,7 @@ function criarClasseFicha(Base) {
                 logo: !modoSlim(actor) && game.settings.get(MODULE_ID, "mostrarLogo")
                     ? foundry.utils.getRoute(`modules/${MODULE_ID}/assets/icones/logo-tormenta20.webp`) : null,
                 retrato: await this._dadosRetrato(estado.retratoToken === true),
+                retratoEnquadramento: lerEnquadramentoRetrato(actor),
                 // Opções do diálogo "Cor da Ficha" (as mesmas marcações que o tema antigo lê)
                 semArte: actor.getFlag(MODULE_ID, "semArte") === true,
                 arteOriginal: actor.getFlag(MODULE_ID, "arteOriginal") === true,
@@ -1579,6 +1647,16 @@ function criarClasseFicha(Base) {
                 ev.stopPropagation(); // não abre o seletor de imagem do retrato
                 this._alternarRetrato(ev.currentTarget.closest(".hf-retrato"));
             });
+            ligar("[data-hf-acao='ajustar-retrato']", "click", (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation(); // não abre o seletor de imagem do retrato
+                this._iniciarAjusteRetrato(root);
+            });
+            // Arte nova escolhida pelo retrato: o enquadramento já abre sobre ela
+            if (this._ajustarRetratoAoDesenhar) {
+                this._ajustarRetratoAoDesenhar = false;
+                this._iniciarAjusteRetrato(root);
+            }
             ligar("[data-hf-acao='copiar-nome']", "click", () => {
                 game.clipboard.copyPlainText(this.actor.name);
                 ui.notifications.info(game.i18n.format("T20A.Ficha.Copiado", { texto: this.actor.name }));
@@ -1707,6 +1785,8 @@ function criarClasseFicha(Base) {
             ligar("[data-hf-acao='classe']", "click", (ev) => this.actor.items.get(ev.currentTarget.dataset.itemId)?.sheet.render(true));
             ligar("[data-hf-acao='compendio']", "click", (ev) => game.packs.get(ev.currentTarget.dataset.pack)?.render(true));
             ligar("[data-hf-acao='imagem']", "click", (ev) => this._onEditarImagem(ev));
+            ligar("[data-hf-acao='banner']", "click", (ev) => this._onEditarBanner(ev));
+            ligar("[data-hf-acao='ajustar-banner']", "click", (ev) => this._iniciarAjusteBanner(ev));
             ligar("[data-hf-acao='engenhocas']", "click", (ev) => {
                 ev.preventDefault();
                 abrirPainelEngenhocas(this.actor);
@@ -2213,7 +2293,7 @@ function criarClasseFicha(Base) {
             const fp = new foundry.applications.apps.FilePicker.implementation({
                 type: token ? "imagevideo" : "image",
                 current: atual,
-                callback: (path) => (token ? this._trocarArteToken(path) : this.actor.update({ img: path })),
+                callback: (path) => (token ? this._trocarArteToken(path) : this._trocarArtePersonagem(path)),
                 top: this.position.top + 40,
                 left: this.position.left + 10
             });
@@ -2280,6 +2360,251 @@ function criarClasseFicha(Base) {
             await actor.update({ "prototypeToken.texture.src": src, "prototypeToken.randomImg": false });
             const colocados = actor.getDependentTokens({ linked: true }).filter((t) => t.canUserModify(game.user, "update"));
             await Promise.all(colocados.map((t) => t.update({ "texture.src": src })));
+        }
+
+        /**
+         * Grava a arte nova do personagem e abre o enquadramento sobre ela. O ajuste
+         * só começa no redesenho que a troca provoca, quando a imagem nova já está
+         * na ficha; escolher a mesma imagem não redesenha nada, então abre na hora.
+         */
+        async _trocarArtePersonagem(src) {
+            if (src === this.actor.img) return this._iniciarAjusteRetrato();
+            this._ajustarRetratoAoDesenhar = true;
+            try {
+                if (!(await this.actor.update({ img: src }))) this._ajustarRetratoAoDesenhar = false;
+            } catch (erro) {
+                this._ajustarRetratoAoDesenhar = false;
+                throw erro;
+            }
+        }
+
+        /**
+         * Enquadramento do retrato, como o do banner: a imagem se arrasta dentro da
+         * moldura (a roda do mouse dá zoom) e os controles ficam numa barra logo
+         * abaixo, porque a moldura é pequena demais para eles. Muda só as variáveis
+         * CSS até "Salvar"; o arquivo não é alterado. Só a arte do personagem se
+         * enquadra: a do token aparece inteira. Um redesenho vindo de fora (outro
+         * usuário mexendo no ator) descarta o ajuste em andamento.
+         */
+        _iniciarAjusteRetrato(raiz = this.element?.[0]) {
+            if (!this.isEditable) return;
+            const retrato = raiz?.querySelector(".hf-retrato");
+            const recorte = retrato?.querySelector(".hf-retrato-recorte");
+            const img = recorte?.querySelector("img");
+            const coluna = retrato?.closest(".hf-retrato-coluna");
+            if (!img || !coluna || retrato.classList.contains("mostra-token")
+                || retrato.classList.contains("hf-ajustando-retrato")) return;
+
+            const salvo = lerEnquadramentoRetrato(this.actor);
+            let atual = { ...salvo };
+            const t = (chave) => game.i18n.localize(`T20A.Ficha.${chave}`);
+            const normalizar = (enq) => normalizarEnquadramento(enq, ENQUADRAMENTO_RETRATO);
+
+            const camada = document.createElement("div");
+            camada.className = "hf-ajuste-retrato";
+            const barra = document.createElement("div");
+            barra.className = "hf-ajuste-barra hf-ajuste-barra-retrato";
+            barra.innerHTML = `
+                <p class="hf-ajuste-dica"><i class="fa-solid fa-up-down-left-right"></i> ${t("AjusteDicaRetrato")}</p>
+                <label class="hf-ajuste-zoom">
+                    <i class="fa-solid fa-magnifying-glass-plus"></i>
+                    <span>${t("AjusteZoom")}</span>
+                    <input type="range" min="${ZOOM_MIN * 100}" max="${ZOOM_MAX * 100}" step="1" aria-label="${t("AjusteZoom")}">
+                </label>
+                <div class="hf-ajuste-botoes">
+                    <button type="button" class="hf-botao" data-ajuste="restaurar">${t("AjusteRestaurar")}</button>
+                    <button type="button" class="hf-botao" data-ajuste="cancelar">${t("AjusteCancelar")}</button>
+                    <button type="button" class="hf-botao hf-ajuste-salvar" data-ajuste="salvar">${t("AjusteSalvar")}</button>
+                </div>`;
+            const zoom = barra.querySelector("input");
+            const aplicar = () => {
+                recorte.style.setProperty("--hf-retrato-x", `${atual.x}%`);
+                recorte.style.setProperty("--hf-retrato-y", `${atual.y}%`);
+                recorte.style.setProperty("--hf-retrato-zoom", atual.zoom);
+                zoom.value = String(Math.round(atual.zoom * 100));
+            };
+
+            // A dica "Trocar imagem" do retrato ficaria aparecendo por cima do arraste
+            const dicaRetrato = retrato.dataset.tooltip;
+            delete retrato.dataset.tooltip;
+            game.tooltip.deactivate();
+            const encerrar = () => {
+                camada.remove();
+                barra.remove();
+                retrato.classList.remove("hf-ajustando-retrato");
+                if (dicaRetrato) retrato.dataset.tooltip = dicaRetrato;
+            };
+
+            // O clique não pode chegar ao retrato, que abriria o seletor de imagem
+            camada.addEventListener("click", (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+            let arraste = null;
+            camada.addEventListener("pointerdown", (e) => {
+                // Sem o tamanho original (imagem ainda carregando) não dá para converter o arraste
+                if (e.button !== 0 || !img.naturalWidth) return;
+                e.preventDefault();
+                camada.setPointerCapture(e.pointerId);
+                arraste = { x: e.clientX, y: e.clientY, inicial: { ...atual } };
+                camada.classList.add("arrastando");
+            });
+            camada.addEventListener("pointermove", (e) => {
+                if (!arraste) return;
+                const caixa = { largura: recorte.clientWidth, altura: recorte.clientHeight };
+                const imagem = { largura: img.naturalWidth, altura: img.naturalHeight };
+                atual = arrastarEnquadramento(arraste.inicial, e.clientX - arraste.x, e.clientY - arraste.y, caixa, imagem);
+                aplicar();
+            });
+            const soltar = () => {
+                arraste = null;
+                camada.classList.remove("arrastando");
+            };
+            camada.addEventListener("pointerup", soltar);
+            camada.addEventListener("pointercancel", soltar);
+            // Roda do mouse: zoom em passos de 10%, sem rolar a ficha
+            camada.addEventListener("wheel", (e) => {
+                e.preventDefault();
+                atual = normalizar({ ...atual, zoom: Math.round((atual.zoom - Math.sign(e.deltaY) * 0.1) * 100) / 100 });
+                aplicar();
+            }, { passive: false });
+
+            zoom.addEventListener("input", () => {
+                atual = normalizar({ ...atual, zoom: Number(zoom.value) / 100 });
+                aplicar();
+            });
+            // O "change" não pode chegar ao formulário: a ficha enviaria o form e se redesenharia
+            barra.addEventListener("change", (e) => e.stopPropagation());
+
+            barra.addEventListener("click", async (e) => {
+                const acao = e.target.closest("[data-ajuste]")?.dataset.ajuste;
+                if (acao === "restaurar") {
+                    atual = { ...ENQUADRAMENTO_RETRATO };
+                    aplicar();
+                } else if (acao === "cancelar") {
+                    atual = salvo;
+                    aplicar();
+                    encerrar();
+                } else if (acao === "salvar") {
+                    encerrar();
+                    await this.actor.setFlag(MODULE_ID, FLAG_ENQUADRAMENTO_RETRATO, { src: this.actor.img, ...atual });
+                }
+            });
+
+            aplicar();
+            retrato.classList.add("hf-ajustando-retrato");
+            retrato.append(camada);
+            coluna.append(barra);
+        }
+
+        /** Só no modo de edição (lápis): o botão nem aparece fora dele. */
+        _onEditarBanner(ev) {
+            ev?.preventDefault();
+            if (!this.desbloqueada) return;
+            return escolherBanner(this.actor, {
+                top: this.position.top + 40,
+                left: this.position.left + 10
+            });
+        }
+
+        /**
+         * Enquadramento direto no banner: uma camada sobre o topo da ficha recebe
+         * o arraste, e o zoom fica numa barra. Tudo muda só as variáveis CSS, sem
+         * redesenhar a ficha; nada é gravado antes de "Salvar". Um redesenho vindo
+         * de fora (outro usuário mexendo no ator) descarta o ajuste em andamento.
+         */
+        _iniciarAjusteBanner(ev) {
+            ev?.preventDefault();
+            if (!this.desbloqueada) return;
+            const raiz = this.element?.[0];
+            const topo = raiz?.querySelector(".hf-topo");
+            const banner = topo?.querySelector(".hf-banner");
+            const caminho = lerBannerPersonalizado(this.actor);
+            if (!banner || !caminho || topo.querySelector(".hf-ajuste-banner")) return;
+
+            const salvo = normalizarEnquadramento(this.actor.getFlag(MODULE_ID, FLAG_ENQUADRAMENTO));
+            let atual = { ...salvo };
+            const aplicar = () => {
+                banner.style.setProperty("--hf-banner-x", `${atual.x}%`);
+                banner.style.setProperty("--hf-banner-y", `${atual.y}%`);
+                banner.style.setProperty("--hf-banner-zoom", atual.zoom);
+            };
+            const t = (chave) => game.i18n.localize(`T20A.Ficha.${chave}`);
+
+            const camada = document.createElement("div");
+            camada.className = "hf-ajuste-banner";
+            camada.innerHTML = `
+                <p class="hf-ajuste-dica"><i class="fa-solid fa-up-down-left-right"></i> ${t("AjusteDica")}</p>
+                <div class="hf-ajuste-barra">
+                    <label class="hf-ajuste-zoom">
+                        <i class="fa-solid fa-magnifying-glass-plus"></i>
+                        <span>${t("AjusteZoom")}</span>
+                        <input type="range" min="${ZOOM_MIN * 100}" max="${ZOOM_MAX * 100}" step="1" value="${Math.round(atual.zoom * 100)}" aria-label="${t("AjusteZoom")}">
+                    </label>
+                    <button type="button" class="hf-botao" data-ajuste="restaurar">${t("AjusteRestaurar")}</button>
+                    <button type="button" class="hf-botao" data-ajuste="cancelar">${t("AjusteCancelar")}</button>
+                    <button type="button" class="hf-botao hf-ajuste-salvar" data-ajuste="salvar">${t("AjusteSalvar")}</button>
+                </div>`;
+            const barra = camada.querySelector(".hf-ajuste-barra");
+            const zoom = camada.querySelector("input");
+
+            const encerrar = () => {
+                camada.remove();
+                topo.classList.remove("hf-ajustando");
+            };
+
+            // O tamanho original é preciso para converter pixels arrastados em porcentagem
+            let imagem = null;
+            const carga = new Image();
+            carga.onload = () => { imagem = { largura: carga.naturalWidth, altura: carga.naturalHeight }; };
+            carga.src = rotaBanner(caminho);
+
+            let arraste = null;
+            camada.addEventListener("pointerdown", (e) => {
+                if (e.button !== 0 || barra.contains(e.target) || !imagem) return;
+                e.preventDefault();
+                camada.setPointerCapture(e.pointerId);
+                arraste = { x: e.clientX, y: e.clientY, inicial: { ...atual } };
+                camada.classList.add("arrastando");
+            });
+            camada.addEventListener("pointermove", (e) => {
+                if (!arraste) return;
+                const caixa = { largura: banner.clientWidth, altura: banner.clientHeight };
+                atual = arrastarEnquadramento(arraste.inicial, e.clientX - arraste.x, e.clientY - arraste.y, caixa, imagem);
+                aplicar();
+            });
+            const soltar = () => {
+                arraste = null;
+                camada.classList.remove("arrastando");
+            };
+            camada.addEventListener("pointerup", soltar);
+            camada.addEventListener("pointercancel", soltar);
+
+            zoom.addEventListener("input", () => {
+                atual = normalizarEnquadramento({ ...atual, zoom: Number(zoom.value) / 100 });
+                aplicar();
+            });
+            // O "change" não pode chegar ao formulário: a ficha enviaria o form e se redesenharia
+            camada.addEventListener("change", (e) => e.stopPropagation());
+
+            barra.addEventListener("click", async (e) => {
+                const acao = e.target.closest("[data-ajuste]")?.dataset.ajuste;
+                if (acao === "restaurar") {
+                    atual = { ...ENQUADRAMENTO_PADRAO };
+                    zoom.value = String(atual.zoom * 100);
+                    aplicar();
+                } else if (acao === "cancelar") {
+                    atual = salvo;
+                    aplicar();
+                    encerrar();
+                } else if (acao === "salvar") {
+                    encerrar();
+                    await this.actor.setFlag(MODULE_ID, FLAG_ENQUADRAMENTO, atual);
+                }
+            });
+
+            topo.classList.add("hf-ajustando");
+            topo.append(camada);
         }
 
         /* ---- Favoritos: soltar na lateral e reordenar -------------------- */

@@ -3047,6 +3047,164 @@
 .hayd-ficha .hf-arte-deuses-positivo .hf-banner::after,
 .hayd-ficha .hf-arte-deuses-negativo .hf-banner::after { display: none; }
 
+/* Imagem enviada pelo jogador: cobre o cabeçalho inteiro, nas cores originais e
+   no enquadramento salvo. O zoom parte do mesmo ponto de x/y, então esse ponto da
+   imagem não sai do lugar. A sombra e a película continuam, para o texto seguir legível. */
+.hayd-ficha .hf-arte-personalizada .hf-banner::before {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--hf-banner) var(--hf-banner-x, 50%) var(--hf-banner-y, 50%) / cover no-repeat;
+    transform: scale(var(--hf-banner-zoom, 1));
+    transform-origin: var(--hf-banner-x, 50%) var(--hf-banner-y, 50%);
+    opacity: 0.9;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+.hayd-ficha .hf-arte-personalizada .hf-banner::after { display: none; }
+
+/* Ajuste do banner: o conteúdo do topo esmaece para a imagem aparecer, mas
+   continua visível, porque é sobre ele que o enquadramento precisa funcionar. */
+.hayd-ficha .hf-ajustando > .hf-cabecalho,
+.hayd-ficha .hf-ajustando > .hf-abas,
+.hayd-ficha .hf-ajustando > .hf-logo { opacity: 0.3; }
+.hayd-ficha .hf-ajuste-banner {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    outline: 2px dashed var(--hf-acento-claro);
+    outline-offset: -4px;
+}
+.hayd-ficha .hf-ajuste-banner.arrastando { cursor: grabbing; }
+.hayd-ficha .hf-ajuste-dica {
+    margin: 0;
+    padding: 3px 10px;
+    font-size: 12px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.7);
+    pointer-events: none;
+}
+.hayd-ficha .hf-ajuste-barra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 6px 8px;
+    background: rgba(0, 0, 0, 0.8);
+    cursor: default;
+}
+.hayd-ficha .hf-ajuste-zoom {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #fff;
+}
+.hayd-ficha .hf-ajuste-zoom input { width: 140px; margin: 0; accent-color: var(--hf-acento); }
+.hayd-ficha .hf-ajuste-salvar { background: var(--hf-acento); color: var(--hf-sobre-acento); }
+
+/* ---- Retrato: enquadramento da arte do personagem --------------------------
+   Sem transform (borraria o retrato, ver ".hf-retrato img"): a imagem cresce
+   dentro de uma moldura que corta o excesso, e left/top em % compensam o
+   crescimento para o ponto x/y da imagem cair no mesmo ponto da moldura, como
+   no background-position. Com zoom 1 e o padrão (50% 0%), fica igual ao
+   object-position: top de sempre. A arte do token continua inteira. */
+.hayd-ficha .hf-retrato-recorte {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+}
+.hayd-ficha .hf-retrato .hf-retrato-recorte img {
+    position: relative;
+    left: calc((1 - var(--hf-retrato-zoom, 1)) * var(--hf-retrato-x, 50%));
+    top: calc((1 - var(--hf-retrato-zoom, 1)) * var(--hf-retrato-y, 0%));
+    width: calc(var(--hf-retrato-zoom, 1) * 100%);
+    height: calc(var(--hf-retrato-zoom, 1) * 100%);
+    max-width: none;
+    max-height: none;
+    object-position: var(--hf-retrato-x, 50%) var(--hf-retrato-y, 0%);
+}
+.hayd-ficha .hf-retrato.mostra-token .hf-retrato-recorte { display: none; }
+
+/* Botão de enquadrar, no canto oposto ao olho e igual a ele */
+.hayd-ficha .hf-retrato-ajustar {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s, background 0.15s;
+}
+.hayd-ficha .hf-retrato-ajustar i { margin: 0; width: 1em; line-height: 1; text-align: center; }
+.hayd-ficha .hf-retrato:hover .hf-retrato-ajustar,
+.hayd-ficha .hf-retrato-ajustar:focus-visible { opacity: 1; }
+.hayd-ficha .hf-retrato-ajustar:hover { background: var(--hf-acento); border-color: var(--hf-acento-claro); }
+.hayd-ficha .hf-retrato.mostra-token .hf-retrato-ajustar { display: none; }
+
+/* Ajuste em andamento: a camada recebe o arraste; os botões do retrato somem */
+.hayd-ficha .hf-ajuste-retrato {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    outline: 2px dashed var(--hf-acento-claro);
+    outline-offset: -5px;
+}
+.hayd-ficha .hf-ajuste-retrato.arrastando { cursor: grabbing; }
+.hayd-ficha .hf-retrato.hf-ajustando-retrato .hf-retrato-ver,
+.hayd-ficha .hf-retrato.hf-ajustando-retrato .hf-retrato-chave,
+.hayd-ficha .hf-retrato.hf-ajustando-retrato .hf-retrato-ajustar { visibility: hidden; }
+.hayd-ficha .hf-retrato.editavel.hf-ajustando-retrato::after { opacity: 0; }
+/* Controles logo abaixo do retrato, por cima do que estiver ali enquanto durar o ajuste */
+.hayd-ficha .hf-ajuste-barra-retrato {
+    position: absolute;
+    top: calc(100% + 16px);
+    left: 0;
+    z-index: 20;
+    flex-direction: column;
+    align-items: stretch;
+    width: 260px;
+    max-width: none;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+}
+.hayd-ficha .hf-ajuste-barra-retrato .hf-ajuste-dica { padding: 0; background: none; }
+.hayd-ficha .hf-ajuste-barra-retrato .hf-ajuste-zoom input { flex: 1; width: auto; min-width: 0; }
+.hayd-ficha .hf-ajuste-botoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.hayd-ficha .hf-ajuste-botoes .hf-botao {
+    flex: 1 1 auto;
+    justify-content: center;
+    height: 26px;
+    padding: 0 8px;
+    font-size: 13px;
+}
+
 /* Um toque: a arte desce um pouco além do cabeçalho, por trás do conteúdo,
    sumindo aos poucos. Mora no .hf-corpo porque o .hf-topo fica numa camada
    acima dele (o logo passa da borda) e cobriria a busca e as abas da lateral. */
