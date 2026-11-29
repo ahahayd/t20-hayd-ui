@@ -69,14 +69,15 @@ test("diálogo Cor da Ficha não tem mais as opções da arte", () => {
     assert.equal(ptBR.T20A.Dialog.ArteOriginal, undefined);
 });
 
-test("Configurar ficha oferece as cinco opções de arte numa só lista", () => {
+test("Configurar ficha oferece as seis opções de arte numa só lista", () => {
     const chaves = [...ficha.matchAll(/^    "?([\w-]+)"?: \{ rotulo: "T20A\.Ficha\.(\w+)", flags: (\{[^}]*\}) \}/gm)];
     assert.deepEqual(chaves.map((m) => m[1]),
-        ["tormenta", "tormenta-original", "deuses-positivo", "deuses-negativo", "sem-arte"]);
+        ["tormenta", "tormenta-original", "deuses-positivo", "deuses-negativo", "personalizada", "sem-arte"]);
     // Gravuras recoloridas (padrão) e originais usam a flag arteOriginal; "Sem arte" é a flag semArte
     assert.match(chaves[0][3], /arteCabecalho: "tormenta", arteOriginal: false, semArte: false/);
     assert.match(chaves[1][3], /arteCabecalho: "tormenta", arteOriginal: true, semArte: false/);
-    assert.match(chaves[4][3], /semArte: true/);
+    assert.match(chaves[4][3], /arteCabecalho: "personalizada", semArte: false/);
+    assert.match(chaves[5][3], /semArte: true/);
     for (const [, , rotulo] of chaves) assert.ok(ptBR.T20A.Ficha[rotulo], rotulo);
     assert.equal(ptBR.T20A.Ficha.ArteTormenta, "Gravuras da Tormenta (Cor da ficha)");
     assert.equal(ptBR.T20A.Ficha.ArteTormentaOriginal, "Gravuras da Tormenta");
@@ -84,8 +85,9 @@ test("Configurar ficha oferece as cinco opções de arte numa só lista", () => 
     assert.match(ficha, /grupoArte\.className = "form-group hf-config-arte"/);
     assert.match(ficha, /doc\.update\(Object\.fromEntries\(Object\.entries\(flags\)\.map/);
     assert.doesNotMatch(ficha, /hf-config-sem-arte|hf-config-arte-original/);
-    // Deuses só com a Ficha Hayd
-    assert.match(ficha, /if \(opcao\.value\.startsWith\("deuses-"\)\) opcao\.disabled = !fichaHayd/);
+    // Deuses e imagem personalizada só com a Ficha Hayd
+    assert.match(ficha,
+        /if \(opcao\.value\.startsWith\("deuses-"\) \|\| opcao\.value === "personalizada"\) opcao\.disabled = !fichaHayd/);
 });
 
 test("a lista abre na opção que corresponde às flags atuais", () => {

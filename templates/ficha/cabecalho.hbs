@@ -39,11 +39,17 @@
 
 	<div class="hf-retrato-coluna">
 		<div class="hf-retrato {{#if hf.editavel}}editavel{{/if}} {{#if hf.retrato.token}}mostra-token{{/if}}" {{#if hf.editavel}}data-hf-acao="imagem" data-tooltip="{{hf.retrato.dicas.trocar}}"{{/if}}>
-			<img class="hf-arte-personagem" src="{{actor.img}}" alt="{{actor.name}}">
+			{{!-- A moldura corta o que sobra da imagem: o enquadramento vem do ator (ver _iniciarAjusteRetrato) --}}
+			<div class="hf-retrato-recorte" style="--hf-retrato-x: {{hf.retratoEnquadramento.x}}%; --hf-retrato-y: {{hf.retratoEnquadramento.y}}%; --hf-retrato-zoom: {{hf.retratoEnquadramento.zoom}};">
+				<img class="hf-arte-personagem" src="{{actor.img}}" alt="{{actor.name}}">
+			</div>
 			{{#if hf.retrato.video}}
 				<video class="hf-arte-token" src="{{hf.retrato.arte}}" autoplay loop muted playsinline></video>
 			{{else}}
 				<img class="hf-arte-token" src="{{hf.retrato.arte}}" alt="{{actor.name}}">
+			{{/if}}
+			{{#if hf.editavel}}
+			<button type="button" class="hf-retrato-ajustar" data-hf-acao="ajustar-retrato" data-tooltip="{{localize 'T20A.Ficha.AjustarRetrato'}}" aria-label="{{localize 'T20A.Ficha.AjustarRetrato'}}"><i class="fa-solid fa-crop-simple"></i></button>
 			{{/if}}
 			<button type="button" class="hf-retrato-ver" data-hf-acao="ver-arte" data-tooltip="{{hf.retrato.dicas.ver}}" aria-label="{{hf.retrato.dicas.ver}}"><i class="fa-solid fa-eye"></i></button>
 			<button type="button" class="hf-retrato-chave" role="switch" aria-checked="{{#if hf.retrato.token}}true{{else}}false{{/if}}" data-hf-acao="alternar-retrato" data-tooltip="{{hf.retrato.dicas.alternar}}" aria-label="{{hf.retrato.dicas.alternar}}"><span></span></button>
@@ -65,6 +71,12 @@
 				{{#if hf.editavel}}
 				<a class="hf-botao-icone config-button" data-action="rest" data-tooltip="{{localize 'T20.Rest'}}"><i class="fa-solid fa-campground"></i></a>
 				<a class="hf-botao-icone config-button" data-action="resources" data-tooltip="{{localize 'T20A.Ficha.Recursos'}}"><i class="fa-solid fa-heart-pulse"></i></a>
+				{{#if hf.desbloqueada}}
+				<a class="hf-botao-icone" data-hf-acao="banner" data-tooltip="{{localize 'T20A.Ficha.TrocarBanner'}}" aria-label="{{localize 'T20A.Ficha.TrocarBanner'}}"><i class="fa-solid fa-image"></i></a>
+				{{#if hf.podeAjustarBanner}}
+				<a class="hf-botao-icone" data-hf-acao="ajustar-banner" data-tooltip="{{localize 'T20A.Ficha.AjustarBanner'}}" aria-label="{{localize 'T20A.Ficha.AjustarBanner'}}"><i class="fa-solid fa-crop-simple"></i></a>
+				{{/if}}
+				{{/if}}
 				<button type="button" class="hf-cadeado {{#if hf.desbloqueada}}aberto{{/if}}" data-hf-acao="cadeado"
 					data-tooltip="{{#if hf.desbloqueada}}{{localize 'T20A.Ficha.Bloquear'}}{{else}}{{localize 'T20A.Ficha.Desbloquear'}}{{/if}}">
 					<i class="fa-solid {{#if hf.desbloqueada}}fa-pen-to-square{{else}}fa-pencil{{/if}}"></i>
