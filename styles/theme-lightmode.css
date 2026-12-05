@@ -1800,3 +1800,11 @@ body.t20a-theme-lightmode #context-menu.t20a-context-menu .context-group:first-c
 .t20a-lm :is(.content-link, .inline-roll, .document-link):not(.header-button):hover {
     border-color: var(--t20lm-acento) !important;
 }
+
+/* Cabeçalhos de grupo das listas: fundo próprio opaco (ver theme.css). */
+.t20a-lm optgroup,
+.tormenta20.window-app.dialog.t20a-lm optgroup {
+    background: #ddd5c6 !important;
+    color: #3d342a !important;
+    font-weight: 700;
+}

@@ -202,7 +202,8 @@ Hooks.once("init", () => {
         type: String,
         choices: {
             novo: "T20A.Settings.ChatEstiloNovo",
-            legado: "T20A.Settings.ChatEstiloLegado"
+            legado: "T20A.Settings.ChatEstiloLegado",
+            sistema: "T20A.Settings.ChatEstiloSistema"
         },
         default: "novo",
         onChange: () => { redesenharChat(); aplicarTemaDiceTray(); }
@@ -461,6 +462,8 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     const root = elementoRaiz(html);
     if (!root) return;
     corrigirIconesDeEfeito(message, root);
+    // "Sistema": o chat fica como o Tormenta20 desenha, sem nada do módulo.
+    if (game.settings.get(MODULE_ID, "chatEstilo") === "sistema") return;
     aplicarTemaChatMsg(message, root);
 });
 
@@ -1459,7 +1462,7 @@ function corCSSDoUsuario(user) {
  */
 function aplicarTemaDiceTray() {
     const ativo = !!game.modules.get("dice-calculator")?.active
-        && game.settings.get(MODULE_ID, "chatEstilo") !== "legado";
+        && game.settings.get(MODULE_ID, "chatEstilo") === "novo";
     const body = document.body;
     body.classList.toggle("t20a-dice-tray", ativo);
     if (!ativo) return;

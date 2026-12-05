@@ -9,7 +9,7 @@
  * os do sistema — gmtools, itens e loja seguem achando o que procuram.
  */
 
-import { FUNDO_MENSAGEM, corLegivel, razaoContrasteRGB } from "./chat-contraste.mjs";
+import { FUNDO_MENSAGEM, razaoContrasteRGB } from "./chat-contraste.mjs";
 
 const TIPOS = {
     arma: "ataque",
@@ -45,6 +45,70 @@ function hexParaRGB(hex) {
 
 const css = (rgb) => `rgb(${rgb.map(Math.round).join(" ")})`;
 
+/* OKLCH: mexer só na luminosidade mantém a matiz e a saturação percebidas.
+   Misturar com preto/branco em sRGB (o jeito antigo) puxava tudo pro cinza. */
+const paraLinear = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const deLinear = (c) => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+
+function rgbParaOklch(rgb) {
+    const [r, g, b] = rgb.map(paraLinear);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+    const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+    const B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    return [L, Math.hypot(A, B), Math.atan2(B, A)];
+}
+
+/** OKLCH → sRGB linear, sem limitar (fora de [0, 1] = fora do gamut). */
+function oklchParaLinear(L, C, h) {
+    const A = C * Math.cos(h), B = C * Math.sin(h);
+    const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+    const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+    const s = (L - 0.0894841775 * A - 1.2914855480 * B) ** 3;
+    return [
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960771 * l - 0.7034186147 * m + 1.7076146940 * s
+    ];
+}
+
+/** Na luminosidade L, o maior croma (até C) que ainda cabe no sRGB. */
+function oklchParaRGB(L, C, h) {
+    const cabe = (c) => oklchParaLinear(L, c, h).every(v => v >= -1e-4 && v <= 1 + 1e-4);
+    if (!cabe(C)) {
+        let lo = 0, hi = C;
+        for (let i = 0; i < 16; i++) {
+            const meio = (lo + hi) / 2;
+            if (cabe(meio)) lo = meio; else hi = meio;
+        }
+        C = lo;
+    }
+    return oklchParaLinear(L, C, h)
+        .map(v => Math.round(Math.min(255, Math.max(0, deLinear(Math.min(1, Math.max(0, v)))))));
+}
+
+/**
+ * A mesma matiz e croma, só escurecida (fundo claro) ou clareada (fundo
+ * escuro) até alcançar `minimo` de contraste. O croma só cai quando a nova
+ * luminosidade não comporta a cor no sRGB. A cor que já alcança fica intacta.
+ */
+function ajustarLuminosidade(rgb, fundo, minimo) {
+    if (razaoContrasteRGB(rgb, fundo) >= minimo) return rgb;
+    const [L0, C, h] = rgbParaOklch(rgb);
+    const escurecer = razaoContrasteRGB([0, 0, 0], fundo) >= razaoContrasteRGB([255, 255, 255], fundo);
+    const alcanca = (L) => razaoContrasteRGB(oklchParaRGB(L, C, h), fundo) >= minimo;
+    let fraco = L0;
+    let forte = escurecer ? 0 : 1;
+    if (!alcanca(forte)) return oklchParaRGB(forte, C, h);
+    for (let i = 0; i < 20; i++) {
+        const meio = (fraco + forte) / 2;
+        if (alcanca(meio)) forte = meio; else fraco = meio;
+    }
+    return oklchParaRGB(forte, C, h);
+}
+
 /**
  * Variações da cor do jogador para uma mensagem com fundo claro ou escuro.
  *  - `texto`: a própria matiz ajustada até 4.5:1 sobre o fundo (texto, bordas
@@ -57,7 +121,7 @@ export function variacoesDaCor(hex, claro) {
     const rgb = hexParaRGB(hex) ?? [150, 5, 5];
     const fundo = claro ? FUNDO_MENSAGEM.claro : FUNDO_MENSAGEM.escuro;
     // A cor que já alcança o mínimo fica intacta.
-    const ajustar = (minimo) => razaoContrasteRGB(rgb, fundo) >= minimo ? rgb : corLegivel(rgb, 1, fundo, minimo);
+    const ajustar = (minimo) => ajustarLuminosidade(rgb, fundo, minimo);
     const texto = ajustar(4.5);
     const marca = ajustar(3);
     // No fundo claro a cor de texto é escura (texto branco por cima); no

@@ -439,6 +439,14 @@
     color: #ffffff;
 }
 
+/* A lista aberta do <select> é desenhada pelo navegador, que ignora
+   option:hover e pinta a opção sob o cursor com o realce dele. Sem avisar
+   que o campo é escuro, o realce sai no esquema claro: texto preto sobre o
+   fundo escuro das opções. */
+.t20a select {
+    color-scheme: dark;
+}
+
 .t20a input::placeholder,
 .t20a textarea::placeholder {
     color: var(--t20a-text-muted);
@@ -2175,11 +2183,11 @@ body.t20a-ui #context-menu.t20a-context-menu[popover] {
 }
 
 .t20a-chat-novo .t20a-cartao-ficha dt {
-    font-size: 0.62rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: var(--t20a-chat-texto-suave) !important;
+    color: color-mix(in srgb, var(--t20a-chat-texto) 75%, transparent) !important;
 }
 
 .t20a-chat-novo .t20a-cartao-ficha dd {
@@ -3502,3 +3510,13 @@ body.t20a-dice-tray:has(#interface.theme-light) .dice-tray input[type=text] {
     cursor: help;
 }
 .chat-message .t20a-bonus-manual:hover { opacity: 1; }
+
+/* Cabeçalhos de grupo das listas (tipo de dano: Padrões, Físicos…). Sem cor
+   própria eles herdavam o fundo claro do campo com a letra clara da opção.
+   Cores opacas: o popup nativo não compõe transparência. */
+.t20a optgroup,
+.tormenta20.window-app.dialog.t20a optgroup {
+    background: #151726 !important;
+    color: #c9a96b !important;
+    font-weight: 700;
+}

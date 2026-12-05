@@ -395,6 +395,11 @@
     color: #ffffff;
 }
 
+/* Ver theme.css: o realce da opção sob o cursor segue o color-scheme. */
+.t20a-dm select {
+    color-scheme: dark;
+}
+
 .t20a-dm input::placeholder,
 .t20a-dm textarea::placeholder {
     color: var(--t20dm-text-muted);
@@ -1792,4 +1797,12 @@ body.t20a-theme-darkmode #context-menu.t20a-context-menu .context-group:first-ch
 }
 .t20a-dm :is(.content-link, .inline-roll, .document-link):not(.header-button):hover {
     border-color: var(--t20dm-acento-claro) !important;
+}
+
+/* Cabeçalhos de grupo das listas: fundo próprio opaco (ver theme.css). */
+.t20a-dm optgroup,
+.tormenta20.window-app.dialog.t20a-dm optgroup {
+    background: #161619 !important;
+    color: #b8b4ad !important;
+    font-weight: 700;
 }
