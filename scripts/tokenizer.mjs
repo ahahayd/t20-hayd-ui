@@ -30,6 +30,8 @@ function ligar(app, html) {
         el.addEventListener("click", (ev) => {
             // Os botões do retrato (ver arte, alternar) seguem com a função deles
             if (ev.target.closest("button")) return;
+            // Enquadrando a arte: clicar e arrastar é ajuste, não troca de imagem
+            if (el.closest(".hf-ajustando-retrato")) return;
             const abrir = cliqueDesligado() ? ev.shiftKey : !ev.shiftKey;
             if (!abrir) return;
             const tokenizer = api.api ?? globalThis.Tokenizer;

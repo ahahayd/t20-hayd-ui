@@ -46,7 +46,11 @@ Uma ficha de personagem nova, com organização própria, inspirada na [Tidy 5e 
 
 Clique em **"Cor da Ficha"** no cabeçalho da ficha (donos e Mestre) e escolha entre a cor **automática** do jogador dono, a cor **padrão** do mundo ou uma **cor personalizada** pelo seletor de cores. O texto se ajusta sozinho para manter contraste legível sobre qualquer cor escolhida. Nas fichas de personagem, a arte do cabeçalho acompanha a cor de destaque.
 
-A arte em si se escolhe em **Configurar ficha** (botão "Sheet" no cabeçalho), no campo **"Arte do cabeçalho"**: **Gravuras da Tormenta (Cor da ficha)** (padrão, recolorida pela cor de destaque), **Gravuras da Tormenta** (nas cores originais), **Deuses: Positivo** e **Deuses: Negativo** (só na Ficha Hayd, sempre nas cores originais) ou **Sem arte**. A escolha vale para todos que abrirem a ficha.
+A arte em si se escolhe em **Configurar ficha** (botão "Sheet" no cabeçalho), no campo **"Arte do cabeçalho"**: **Gravuras da Tormenta (Cor da ficha)** (padrão, recolorida pela cor de destaque), **Gravuras da Tormenta** (nas cores originais), **Deuses: Positivo** e **Deuses: Negativo** (só na Ficha Hayd, sempre nas cores originais), **Imagem personalizada** (só na Ficha Hayd) ou **Sem arte**. A escolha vale para todos que abrirem a ficha.
+
+Para usar uma imagem sua, abra a Ficha Hayd, clique no **lápis** para entrar no modo de edição e depois em **Trocar banner**, ao lado dele. O seletor de arquivos é o mesmo do retrato: dá para escolher uma imagem do servidor ou enviar uma nova, conforme a permissão do usuário no Foundry. A imagem sempre cobre o cabeçalho. Se ela for maior que ele, clique em **Ajustar enquadramento do banner**, também no modo de edição, arraste a imagem até a posição desejada, regule o zoom e salve. O arquivo original não é alterado.
+
+O retrato do personagem também se enquadra. Ao escolher uma imagem nova clicando no retrato, o enquadramento abre sozinho: arraste a imagem dentro da moldura, use a roda do mouse ou a barra de **Zoom** logo abaixo e salve. Para ajustar depois, passe o mouse sobre o retrato e clique no botão de **recorte**, no canto superior esquerdo. Vale só para a arte do personagem (a do token continua inteira) e o arquivo original não é alterado. Se a imagem do personagem for trocada por fora da ficha, o enquadramento volta ao padrão.
 
 No mesmo diálogo, **"Cor no chat"** define a cor do cartão de chat do personagem: igual à da ficha (padrão) ou outra cor, só para o chat.
 
