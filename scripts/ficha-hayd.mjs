@@ -96,10 +96,26 @@ function escolherBanner(actor, { aoEscolher, ...posicao } = {}) {
                 ...Object.fromEntries(Object.entries(OPCOES_ARTE.personalizada.flags).map(([k, v]) => [`flags.${MODULE_ID}.${k}`, v]))
             });
             aoEscolher?.();
+            avisarBannerGrande(caminho);
         },
         ...posicao
     });
     return fp.browse();
+}
+/**
+ * O banner aparece com no máximo uns 1000 px de largura; uma imagem muito maior
+ * só gasta memória (fica descomprimida enquanto a ficha está aberta) e download
+ * de todos que abrem a ficha. Só avisa: a imagem continua valendo.
+ */
+const BANNER_LADO_MAXIMO = 2500;
+function avisarBannerGrande(caminho) {
+    const img = new Image();
+    img.onload = () => {
+        const { naturalWidth: largura, naturalHeight: altura } = img;
+        if (Math.max(largura, altura) <= BANNER_LADO_MAXIMO) return;
+        ui.notifications.warn(game.i18n.format("T20A.Ficha.BannerGrande", { largura, altura, maximo: BANNER_LADO_MAXIMO }));
+    };
+    img.src = rotaBanner(caminho);
 }
 /** Artes oferecidas às fichas do mestre (Personagem do Mestre e Ameaça). */
 const OPCOES_ARTE_MESTRE = ["deuses-positivo", "deuses-negativo", "tormenta-original", "sem-arte"];
@@ -2284,8 +2300,10 @@ function criarClasseFicha(Base) {
             }], { renderSheet: true });
         }
 
-        _onEditarImagem() {
+        _onEditarImagem(ev) {
             if (!this.isEditable) return;
+            // Enquadrando a arte: clicar e arrastar é ajuste, não troca de imagem
+            if (ev?.currentTarget?.closest?.(".hf-ajustando-retrato")) return;
             // Sem essa permissão o seletor simplesmente não abre
             if (!game.user.can("FILES_BROWSE")) return ui.notifications.warn(game.i18n.localize("T20A.Ficha.SemPermissaoArquivos"));
             const token = lerEstado(this.actor).retratoToken === true;
@@ -2579,6 +2597,14 @@ function criarClasseFicha(Base) {
             };
             camada.addEventListener("pointerup", soltar);
             camada.addEventListener("pointercancel", soltar);
+            // Roda do mouse: zoom em passos de 10%, como no retrato, sem rolar a ficha
+            camada.addEventListener("wheel", (e) => {
+                if (barra.contains(e.target)) return;
+                e.preventDefault();
+                atual = normalizarEnquadramento({ ...atual, zoom: Math.round((atual.zoom - Math.sign(e.deltaY) * 0.1) * 100) / 100 });
+                zoom.value = String(Math.round(atual.zoom * 100));
+                aplicar();
+            }, { passive: false });
 
             zoom.addEventListener("input", () => {
                 atual = normalizarEnquadramento({ ...atual, zoom: Number(zoom.value) / 100 });
