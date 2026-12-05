@@ -794,7 +794,9 @@ function criarClasseFicha(Base) {
                 rolagem = { ataque: labels.toHit ?? "", dano: labels.dano ?? "", critico: labels.dano ? (labels.critico ?? "") : "" };
             } else if (item.type === "equipamento") {
                 const a = sys.armadura ?? {};
-                if (a.value || a.penalidade) detalhe = `Def ${a.value >= 0 ? "+" : ""}${a.value ?? 0} · Pen ${a.penalidade ?? 0}`;
+                // Item não identificado (T20 Hayd Itens): o jogador não vê o bônus, que num anel é o próprio efeito.
+                const oculto = !game.user.isGM && !!item.flags?.["t20-hayd-itens"]?.naoIdentificado;
+                if (!oculto && (a.value || a.penalidade)) detalhe = `Def ${a.value >= 0 ? "+" : ""}${a.value ?? 0} · Pen ${a.penalidade ?? 0}`;
             }
             const custo = item.type === "magia"
                 ? labels.custoPM
