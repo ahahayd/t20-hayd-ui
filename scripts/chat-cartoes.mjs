@@ -23,7 +23,8 @@ const ICONES = {
     magia: "fa-solid fa-wand-sparkles",
     poder: "fa-solid fa-star",
     consumivel: "fa-solid fa-flask",
-    item: "fa-solid fa-box-open"
+    item: "fa-solid fa-box-open",
+    pericia: "fa-solid fa-dice-d20"
 };
 
 /** Descrições acima disso (em caracteres de texto) mostram só o início primeiro. */
@@ -134,8 +135,21 @@ export function variacoesDaCor(hex, claro) {
 /*  Estrutura do cartão                                                        */
 /* -------------------------------------------------------------------------- */
 
-function tipoDoCartao(card, actor) {
-    const item = card.dataset.itemId ? actor?.items?.get(card.dataset.itemId) : null;
+function ehPericia(card, actor) {
+    const id = card.dataset.itemId;
+    if (id) return !!(actor?.system?.pericias?.[id] || CONFIG.T20?.pericias?.[id]);
+    const nome = card.querySelector(":scope > header .item-name > div")?.textContent.trim();
+    if (!nome) return false;
+    const listas = [actor?.system?.pericias, CONFIG.T20?.pericias];
+    return listas.some((l) => l && Object.values(l).some((p) => p?.label === nome));
+}
+
+function tipoDoCartao(card, actor, message) {
+    // Teste de perícia: o sistema monta o cartão sem id de item (ou com a sigla
+    // da perícia) e com o nome da perícia como título.
+    if (ehPericia(card, actor)) return "pericia";
+    const id = card.dataset.itemId;
+    const item = id ? actor?.items?.get(id) : null;
     if (item) return TIPOS[item.type] ?? "item";
     if (card.querySelector(".chat-spend-mana")) return "magia";
     if (card.querySelector(".roll--dano")) return "ataque";
@@ -685,7 +699,7 @@ export function marcarPrivacidade(message, root) {
 export function estruturarCartoes(message, root, actor) {
     for (const card of root.querySelectorAll(".message-content .chat-card.item-card")) {
         if (card.classList.contains("t20a-cartao")) continue;
-        const tipo = tipoDoCartao(card, actor);
+        const tipo = tipoDoCartao(card, actor, message);
         card.classList.add("t20a-cartao", `t20a-cartao--${tipo}`);
         card.dataset.t20aTipo = tipo;
 

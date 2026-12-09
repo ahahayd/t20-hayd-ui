@@ -367,7 +367,8 @@
                 "magia": "Magia",
                 "poder": "Poder",
                 "consumivel": "Consumível",
-                "item": "Item"
+                "item": "Item",
+                "pericia": "Perícia"
             },
             "EfeitosDeUsoDe": "de {item}",
             "EncantosMelhorias": "Encantos e melhorias",
