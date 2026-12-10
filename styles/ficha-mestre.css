@@ -659,5 +659,12 @@
     border: 0;
 }
 .hayd-mestre.sheet .effects-list .items-header * { color: inherit; }
+/* O sistema pinta as linhas de #191813 com borda clara, feitas para o fundo
+   de pergaminho; esta ficha não recebe a classe de tema, então ficavam
+   pretas sobre o painel escuro. */
+.hayd-mestre.sheet .effects-list .item { border-bottom-color: var(--hm-linha); }
+.hayd-mestre.sheet .effects-list .item .item-name { color: var(--hm-texto); }
+.hayd-mestre.sheet .effects-list .item .effect-source,
+.hayd-mestre.sheet .effects-list .item .effect-duration { color: var(--hm-texto-2); }
 
 .hayd-mestre.sheet nav.hm-abas { justify-content: flex-start; }
