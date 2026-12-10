@@ -13,3 +13,6 @@ AGENTS.md
 Thumbs.db
 *.log
 node_modules/
+
+# Saída do playwright-cli
+.playwright-cli/
