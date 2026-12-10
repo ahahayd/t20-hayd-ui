@@ -403,6 +403,11 @@
     color: #ffffff;
 }
 
+/* Ver theme.css: o realce da opção sob o cursor segue o color-scheme. */
+.t20a-lm select {
+    color-scheme: light;
+}
+
 .t20a-lm input::placeholder,
 .t20a-lm textarea::placeholder {
     color: var(--t20lm-text-muted);

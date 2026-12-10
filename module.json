@@ -29,8 +29,8 @@
     "styles/ficha-hayd.css",
     "styles/ficha-ameaca.css",
     "styles/ficha-mestre.css",
-    "styles/journal-layout.css",
-    "styles/zapera.css"
+    "styles/zapera.css",
+    "styles/journal-layout.css"
   ],
   "languages": [
     {

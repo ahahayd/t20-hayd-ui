@@ -58,13 +58,14 @@ test("estilo novo: botões com contorno, preenchidos só no hover com o texto ca
     assert.match(css, /\.t20a-chat-novo footer button:hover:not\(:disabled\) \{\s*background: var\(--t20a-chat-cor\) !important;\s*color: var\(--t20a-chat-sobre-cor\)/);
 });
 
-test("estilo do chat é opção por usuário (novo/legado) e redesenha o chat", () => {
+test("estilo do chat é opção por usuário (novo/legado/sistema) e redesenha o chat", () => {
     const reg = main.slice(main.indexOf('register(MODULE_ID, "chatEstilo"'));
     const bloco = reg.slice(0, reg.indexOf("});"));
     assert.match(bloco, /scope: "client"/);
     assert.match(bloco, /default: "novo"/);
     assert.match(bloco, /legado:/);
-    assert.match(bloco, /onChange: redesenharChat/);
+    assert.match(bloco, /sistema:/);
+    assert.match(bloco, /onChange: \(\) => \{ redesenharChat\(\);/);
     // Só o estilo novo reorganiza os cartões
     assert.match(main, /if \(estiloNovo\) \{[\s\S]*?estruturarCartoes\(message, root, actor\)[\s\S]*?\} else \{/);
 });
