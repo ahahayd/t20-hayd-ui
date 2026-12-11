@@ -27,11 +27,8 @@ const ICONES = {
     pericia: "fa-solid fa-dice-d20"
 };
 
-/** Descrições acima disso (em caracteres de texto) mostram só o início primeiro. */
-const LIMITE_DESCRICAO = 280;
-
 /** Descrições que o usuário abriu/fechou: sobrevive a re-renders da mensagem. */
-const estadoDescricao = new Map(); // messageId → "oculta" | "inicio" | "toda"
+const estadoDescricao = new Map(); // messageId → "oculta" | "toda"
 
 /* -------------------------------------------------------------------------- */
 /*  Cor de destaque legível                                                    */
@@ -238,13 +235,9 @@ function agruparRolagens(card) {
     }
 }
 
-/** O que clicar dentro da descrição já faz algo por conta própria. */
-const INTERATIVOS_DESCRICAO = "a, button, input, select, textarea, .inline-roll, .content-link, [data-action]";
-
 /**
- * Descrição em três estados, sem botão extra:
- *   oculta → (clique no nome) → início → (clique na descrição) → toda
- *   início/toda → (clique no nome) → oculta
+ * Descrição fechada ou inteira: o clique no nome (com a seta ao lado)
+ * alterna entre as duas.
  * Assume o clique no nome que o sistema usa para mostrar/esconder: o ouvinte
  * fica no cabeçalho, na fase de captura, e não deixa o clique chegar ao
  * handler do sistema (que alternaria o display inline por conta própria).
@@ -253,7 +246,6 @@ function controlarDescricao(card, message, header) {
     const desc = card.querySelector(":scope > .card-content");
     const nome = header?.querySelector(".item-name");
     if (!desc || !nome || !desc.textContent.trim()) return;
-    const longa = desc.textContent.trim().length > LIMITE_DESCRICAO;
 
     desc.classList.add("t20a-descricao");
     card.classList.add("t20a-cartao--com-descricao");
@@ -270,7 +262,6 @@ function controlarDescricao(card, message, header) {
     const aplicar = (estado) => {
         estadoDescricao.set(message.id, estado);
         desc.classList.toggle("t20a-descricao--oculta", estado === "oculta");
-        desc.classList.toggle("t20a-recolhida", estado === "inicio" && longa);
         nome.setAttribute("aria-expanded", String(estado !== "oculta"));
     };
     aplicar(estadoDescricao.get(message.id) ?? "oculta");
@@ -280,17 +271,13 @@ function controlarDescricao(card, message, header) {
     const alternarNome = (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        aplicar(estadoDescricao.get(message.id) === "oculta" ? "inicio" : "oculta");
+        aplicar(estadoDescricao.get(message.id) === "oculta" ? "toda" : "oculta");
     };
     header.addEventListener("click", (ev) => {
         if (ev.target.closest(".item-name") === nome) alternarNome(ev);
     }, { capture: true });
     nome.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") alternarNome(ev); });
 
-    desc.addEventListener("click", (ev) => {
-        if (estadoDescricao.get(message.id) !== "inicio" || ev.target.closest(INTERATIVOS_DESCRICAO)) return;
-        aplicar("toda");
-    });
 }
 
 /* -------------------------------------------------------------------------- */

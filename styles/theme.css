@@ -2215,7 +2215,7 @@ body.t20a-ui #context-menu.t20a-context-menu[popover] {
     overflow-wrap: anywhere;
 }
 
-/* ── Descrição: o nome do item mostra/oculta; clicar no início revela tudo ──
+/* ── Descrição: o nome do item mostra/oculta a descrição inteira ──
    As classes vencem o display inline que o sistema põe na descrição
    (opção "recolher cartões" dele). */
 .t20a-chat-msg.t20a-chat-novo .t20a-descricao {
@@ -2225,14 +2225,6 @@ body.t20a-ui #context-menu.t20a-context-menu[popover] {
 
 .t20a-chat-msg.t20a-chat-novo .t20a-descricao.t20a-descricao--oculta {
     display: none !important;
-}
-
-.t20a-chat-novo .t20a-descricao.t20a-recolhida {
-    max-height: 5.4em;
-    overflow: hidden;
-    cursor: pointer;
-    -webkit-mask-image: linear-gradient(#000 50%, transparent);
-    mask-image: linear-gradient(#000 50%, transparent);
 }
 
 .t20a-chat-novo .t20a-cartao--com-descricao > header .item-name {
