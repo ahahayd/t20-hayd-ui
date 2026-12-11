@@ -1710,6 +1710,24 @@ body.t20a-ui #context-menu.t20a-context-menu[popover] {
     box-shadow: 0 2px 8px rgba(0,0,0,0.45) !important;
 }
 
+/* ── Desempenho: mensagens fora da tela ────────────────────────────────────
+   O navegador deixa de calcular o visual das mensagens antigas que não estão
+   à vista; nada é apagado, e ao rolar até elas tudo volta como estava.
+   - As 20 mais recentes ficam de fora: quando chega mensagem nova o Foundry
+     rola até o fim na mesma hora, e uma mensagem ainda não desenhada teria a
+     altura provisória, deixando o chat parado acima do fim.
+   - O menu de clique direito do Foundry é inserido dentro da mensagem; com a
+     mensagem contida ele ficaria cortado, então a contenção sai enquanto ele
+     está aberto.
+   - `auto` faz o navegador lembrar a altura real depois da primeira vez, e
+     o lote antigo que o Foundry carrega ao rolar para cima usa a provisória
+     até aparecer. Vale para o chat da barra lateral e o destacado; as
+     notificações do chat recolhido ficam como estão. */
+.chat-sidebar .chat-log > li.chat-message:not(:nth-last-child(-n+20)):not(:has(> #context-menu)) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 160px;
+}
+
 /* Background image preenche toda a mensagem (header + conteúdo) */
 .t20a-chat-player {
     background-image: url("../assets/fundos/background-light.webp") !important;
