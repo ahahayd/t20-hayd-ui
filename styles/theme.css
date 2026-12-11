@@ -2254,7 +2254,7 @@ body.t20a-ui #context-menu.t20a-context-menu[popover] {
     outline: none;
 }
 
-/* Setas de "dá para abrir": ao lado do nome (gira aberta) e sob o início */
+/* Seta de "dá para abrir" ao lado do nome (gira aberta) */
 .t20a-chat-novo .t20a-seta-descricao {
     font-size: 0.7em;
     opacity: 0.6;
@@ -2268,29 +2268,6 @@ body.t20a-ui #context-menu.t20a-context-menu[popover] {
 
 .t20a-chat-novo .t20a-cartao--com-descricao > header .item-name[aria-expanded="true"] .t20a-seta-descricao {
     transform: rotate(180deg);
-}
-
-.t20a-chat-msg.t20a-chat-novo .t20a-descricao-mais {
-    display: block;
-    width: 100%;
-    margin: -4px 0 6px;
-    padding: 0;
-    line-height: 1.4;
-    border: none;
-    background: none;
-    box-shadow: none;
-    color: inherit;
-    font-size: 0.8em;
-    opacity: 0.6;
-    cursor: pointer;
-}
-
-.t20a-chat-msg.t20a-chat-novo .t20a-descricao-mais:hover {
-    opacity: 1;
-}
-
-.t20a-chat-msg.t20a-chat-novo .t20a-descricao-mais[hidden] {
-    display: none;
 }
 
 /* ── Efeitos de uso (novo E legado): "X PM: Encantos e melhorias de …" e,

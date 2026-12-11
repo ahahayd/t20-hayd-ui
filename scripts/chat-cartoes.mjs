@@ -258,8 +258,7 @@ function controlarDescricao(card, message, header) {
     desc.classList.add("t20a-descricao");
     card.classList.add("t20a-cartao--com-descricao");
 
-    // Setas que mostram que dá para abrir: ao lado do nome (gira quando a
-    // descrição está aberta) e embaixo do início de um texto longo.
+    // Seta ao lado do nome: mostra que dá para abrir e gira quando está aberta
     const tituloNome = nome.querySelector(":scope > div") ?? nome;
     if (!tituloNome.querySelector(".t20a-seta-descricao")) {
         const seta = document.createElement("i");
@@ -267,22 +266,11 @@ function controlarDescricao(card, message, header) {
         seta.setAttribute("aria-hidden", "true");
         tituloNome.append(" ", seta);
     }
-    let mais = desc.nextElementSibling?.classList.contains("t20a-descricao-mais") ? desc.nextElementSibling : null;
-    if (longa && !mais) {
-        mais = document.createElement("button");
-        mais.type = "button";
-        mais.className = "t20a-descricao-mais";
-        mais.dataset.tooltip = game.i18n.localize("T20A.Chat.LerTudo");
-        mais.setAttribute("aria-label", mais.dataset.tooltip);
-        mais.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
-        desc.after(mais);
-    }
 
     const aplicar = (estado) => {
         estadoDescricao.set(message.id, estado);
         desc.classList.toggle("t20a-descricao--oculta", estado === "oculta");
         desc.classList.toggle("t20a-recolhida", estado === "inicio" && longa);
-        if (mais) mais.hidden = !(estado === "inicio" && longa);
         nome.setAttribute("aria-expanded", String(estado !== "oculta"));
     };
     aplicar(estadoDescricao.get(message.id) ?? "oculta");
@@ -301,10 +289,6 @@ function controlarDescricao(card, message, header) {
 
     desc.addEventListener("click", (ev) => {
         if (estadoDescricao.get(message.id) !== "inicio" || ev.target.closest(INTERATIVOS_DESCRICAO)) return;
-        aplicar("toda");
-    });
-    mais?.addEventListener("click", (ev) => {
-        ev.preventDefault();
         aplicar("toda");
     });
 }
