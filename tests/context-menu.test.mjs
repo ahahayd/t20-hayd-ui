@@ -18,3 +18,14 @@ test("regras no body só alcançam menus marcados, nunca os do core ou de outros
         assert.equal(vazando, null, `${nome}: ${vazando}`);
     }
 });
+
+test("menu do chat abre fixo na tela, no clique, e só sobe quando não cabe embaixo", () => {
+    const patch = main.slice(main.indexOf("CM.prototype._setPosition = function"));
+    const chat = patch.indexOf('if (target?.closest?.(".chat-message"))');
+    assert.ok(chat > 0);
+    assert.ok(chat < patch.indexOf("const janelaTema"), "o chat é decidido antes das janelas com tema");
+    const bloco = patch.slice(chat, patch.indexOf("const janelaTema"));
+    assert.match(bloco, /return this\._setFixedPosition\(menu, target, options\)/);
+    assert.match(bloco, /return posicionarMenuNaJanela\(menu, target, options\)/);
+    assert.match(bloco, /menu\.classList\.remove\("t20a-context-menu"\)/);
+});

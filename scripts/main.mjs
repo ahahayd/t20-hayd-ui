@@ -330,6 +330,17 @@ Hooks.once("setup", () => {
     const original = CM.prototype._setPosition;
     CM.prototype._setPosition = function(menu, target, options = {}) {
         try {
+            // Chat: o core injeta o menu na mensagem e escolhe o lado pela
+            // lista inteira, não pela parte visível. Na última mensagem ele
+            // abria para cima e saía cortado. No modo fixo o menu abre no
+            // clique e só sobe quando não cabe até o fim da tela.
+            if (target?.closest?.(".chat-message")) {
+                menu.classList.remove("t20a-context-menu");
+                if (target.ownerDocument !== document && game.release.generation < 14) {
+                    return posicionarMenuNaJanela(menu, target, options);
+                }
+                return this._setFixedPosition(menu, target, options);
+            }
             const janelaTema = target?.closest?.(`.${CLASSE_FICHA}, .${CLASSE_AMEACA}, .${CLASSE_MESTRE}`)
                 ?? (estiloInterfaceAtivo() ? target?.closest?.(".t20a-any") : null);
             // Marca o menu para o CSS: só menus abertos das janelas com tema

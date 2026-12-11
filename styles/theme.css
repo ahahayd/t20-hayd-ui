@@ -1716,9 +1716,9 @@ body.t20a-ui #context-menu.t20a-context-menu[popover] {
    - As 20 mais recentes ficam de fora: quando chega mensagem nova o Foundry
      rola até o fim na mesma hora, e uma mensagem ainda não desenhada teria a
      altura provisória, deixando o chat parado acima do fim.
-   - O menu de clique direito do Foundry é inserido dentro da mensagem; com a
-     mensagem contida ele ficaria cortado, então a contenção sai enquanto ele
-     está aberto.
+   - O menu de clique direito abre fixo na tela (scripts/main.mjs). Se ele
+     cair no modo do core, que o insere dentro da mensagem, a contenção sai
+     enquanto ele está aberto para ele não ficar cortado.
    - `auto` faz o navegador lembrar a altura real depois da primeira vez, e
      o lote antigo que o Foundry carrega ao rolar para cima usa a provisória
      até aparecer. Vale para o chat da barra lateral e o destacado; as
