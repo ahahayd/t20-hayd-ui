@@ -28,6 +28,40 @@
 		{{/if}}
 	</div>
 
+	{{#if hf.escolasMagia}}
+	{{!-- Escolas limitadas (Bardo, Druida, homebrew): só referência, nada é barrado --}}
+	<div class="hf-escolas-magia {{#if hf.escolasMagia.editar}}hf-escolas-editar{{/if}}">
+		{{#each hf.escolasMagia.classes as |c|}}
+		<div class="hf-escolas-linha">
+			<span class="hf-escolas-classe">
+				<i class="fa-solid fa-hat-wizard"></i> {{c.classe}}
+				{{#if c.quantas}}<small class="hf-escolas-conta {{#if c.incompleta}}hf-escolas-falta{{/if}}">{{c.feitas}}/{{c.quantas}}</small>{{/if}}
+			</span>
+			<div class="hf-escolas-chips">
+				{{#each c.escolas as |e|}}
+					{{#if @root.hf.escolasMagia.editar}}
+					<button type="button" class="hf-escola hf-escola-{{e.k}} {{#unless e.ativa}}hf-escola-off{{/unless}}" data-hf-acao="escola-alternar"
+						data-chave="{{c.chave}}" data-escola="{{e.k}}" aria-pressed="{{#if e.ativa}}true{{else}}false{{/if}}"><i class="hf-escola-ponto"></i>{{e.rotulo}}</button>
+					{{else}}
+					<span class="hf-escola hf-escola-{{e.k}}"><i class="hf-escola-ponto"></i>{{e.rotulo}}</span>
+					{{/if}}
+				{{else}}
+					<span class="hf-escolas-aviso"><i class="fa-solid fa-circle-exclamation"></i> {{#if c.quantas}}{{localize 'T20A.Ficha.EscolasEscolha' quantas=c.quantas}}{{else}}{{localize 'T20A.Ficha.EscolasNenhuma'}}{{/if}}</span>
+				{{/each}}
+			</div>
+			{{#if @root.hf.escolasMagia.editar}}
+			<a class="hf-botao-icone hf-escolas-liberar" data-hf-acao="escolas-liberar" data-chave="{{c.chave}}" data-tooltip="{{localize 'T20A.Ficha.EscolasLiberar'}}"><i class="fa-solid fa-xmark"></i></a>
+			{{/if}}
+		</div>
+		{{/each}}
+		{{#each hf.escolasMagia.semLimite as |c|}}
+		<button type="button" class="hf-escolas-limitar" data-hf-acao="escolas-limitar" data-chave="{{c.chave}}" data-tooltip="{{localize 'T20A.Ficha.EscolasLimitarDica'}}">
+			<i class="fa-solid fa-plus"></i> {{localize 'T20A.Ficha.EscolasLimitar' classe=c.classe}}
+		</button>
+		{{/each}}
+	</div>
+	{{/if}}
+
 	{{#each hf.magias as |secao|}}
 		{{> "modules/t20-hayd-ui/templates/ficha/secao-itens.hbs" secao=secao}}
 	{{else}}

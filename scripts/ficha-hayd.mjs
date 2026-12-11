@@ -21,6 +21,7 @@ import {
     ferramentasGMTools, abrirPainelEngenhocas, resetarEngenhocas, abrirPainelAutomacoes, abrirEscriba, abrirGrimorio, ehMagiaDeMago
 } from "./integracao-gmtools.mjs";
 import { MOEDAS, gastar, receber, totalEmTC } from "./carteira.mjs";
+import { ESCOLAS, escolasDoAtor, magiaForaDasEscolas, alternarEscola, limitarClasse, liberarClasse } from "./escolas-magia.mjs";
 import {
     ENQUADRAMENTO_PADRAO, ENQUADRAMENTO_RETRATO, ZOOM_MIN, ZOOM_MAX, normalizarEnquadramento, arrastarEnquadramento
 } from "./banner-enquadramento.mjs";
@@ -677,6 +678,9 @@ function criarClasseFicha(Base) {
             // Grimório do mago (t20-hayd-gmtools): contado uma vez, lido por cada linha de magia
             const gm = ferramentasGMTools(actor);
             this._resumoGrimorio = gm?.grimorio ?? null;
+            // Escolas limitadas (Bardo, Druida, homebrew): lidas uma vez, usadas por cada magia
+            this._escolas = escolasDoAtor(actor);
+            this._textoEscolas = [...this._escolas.permitidas].map((k) => localizar(CONFIG.T20?.spellSchools?.[k] ?? k)).join(", ");
 
             const itensLinha = actor.items.contents
                 .filter((i) => !["classe", "race"].includes(i.type))
@@ -762,11 +766,37 @@ function criarClasseFicha(Base) {
             hf.origemPoderesNovo = !game.settings.get(MODULE_ID, "origemPoderesVisto");
             // Acessos do GMTools montados com o visual da ficha (ver integracao-gmtools.mjs)
             hf.gm = gm;
+            hf.escolasMagia = this._painelEscolas(desbloqueada && actor.isOwner);
             data.hf = hf;
             // A lista de perícias do sistema mostra os controles de edição
             // quando editMode é verdadeiro: o cadeado da ficha faz esse papel.
             data.editMode = desbloqueada;
             return data;
+        }
+
+        /**
+         * Faixa das escolas limitadas na aba Magias. Travada, só mostra; com o
+         * cadeado aberto, as escolas viram botões e dá para ligar ou desligar
+         * a limitação de cada classe. Nada disso impede magia nenhuma.
+         */
+        _painelEscolas(editar) {
+            const r = this._escolas;
+            if (!r || (!r.classes.length && !(editar && r.semLimite.length))) return null;
+            const rotulos = CONFIG.T20?.spellSchools ?? {};
+            const classes = r.classes.map((c) => {
+                const escolhidas = new Set(c.escolas);
+                return {
+                    chave: c.chave,
+                    classe: c.classe,
+                    quantas: c.quantas,
+                    feitas: c.escolas.length,
+                    incompleta: c.quantas ? c.escolas.length < c.quantas : !c.escolas.length,
+                    escolas: ESCOLAS.map(([k]) => ({ k, rotulo: localizar(rotulos[k] ?? k), ativa: escolhidas.has(k) }))
+                        // Travada, só as escolhidas; sem nenhuma ainda, o aviso basta
+                        .filter((e) => editar || e.ativa)
+                };
+            });
+            return { editar, classes, semLimite: editar ? r.semLimite : [] };
         }
 
         /** Barra de XP: progresso total, de 0 até o XP do próximo nível. */
@@ -918,6 +948,9 @@ function criarClasseFicha(Base) {
                 preparavel: item.type === "magia" && !engenhoca && !!this.actor.getFlag("tormenta20", "mago")
                     && (!this._resumoGrimorio || deMago),
                 deMago,
+                foraEscola: magiaForaDasEscolas(item, this._escolas)
+                    ? game.i18n.format("T20A.Ficha.EscolaFora", { escolas: this._textoEscolas })
+                    : "",
                 preparada: !!sys.preparada,
                 expandido: this._expandidos.has(item.id),
                 descricao: this._expandidos.has(item.id) ? this._descricoes.get(item.id) ?? null : null,
@@ -1812,6 +1845,19 @@ function criarClasseFicha(Base) {
             ligar("[data-hf-acao='escriba']", "click", (ev) => {
                 ev.preventDefault();
                 abrirEscriba(this.actor);
+            });
+            ligar("[data-hf-acao='escola-alternar']", "click", (ev) => {
+                ev.preventDefault();
+                const b = ev.currentTarget;
+                alternarEscola(this.actor, b.dataset.chave, b.dataset.escola);
+            });
+            ligar("[data-hf-acao='escolas-limitar']", "click", (ev) => {
+                ev.preventDefault();
+                limitarClasse(this.actor, ev.currentTarget.dataset.chave);
+            });
+            ligar("[data-hf-acao='escolas-liberar']", "click", (ev) => {
+                ev.preventDefault();
+                liberarClasse(this.actor, ev.currentTarget.dataset.chave);
             });
             ligar("[data-hf-acao='grimorio']", "click", (ev) => {
                 ev.preventDefault();

@@ -3402,6 +3402,71 @@
 .hayd-ficha .hf-escola-nec { --hf-escola: #7fd07a; }
 .hayd-ficha .hf-escola-tra { --hf-escola: #4fd1c5; }
 
+/* Escolas limitadas na aba Magias (Bardo, Druida, homebrew): faixa sob a CD */
+.hayd-ficha .hf-escolas-magia {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid var(--hf-linha-forte);
+    border-top: 2px solid var(--hf-pm-2);
+}
+.hayd-ficha .hf-escolas-linha { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hayd-ficha .hf-escolas-classe {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 96px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--hf-texto-3);
+}
+.hayd-ficha .hf-escolas-conta { font-size: 10px; letter-spacing: 0; color: var(--hf-texto-2); }
+.hayd-ficha .hf-escolas-conta.hf-escolas-falta { color: var(--hf-ouro); }
+.hayd-ficha .hf-escolas-chips { display: flex; flex: 1; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.hayd-ficha .hf-escolas-magia .hf-escola { font-size: 11px; line-height: 18px; }
+.hayd-ficha .hf-escolas-magia button.hf-escola {
+    width: auto;
+    height: auto;
+    margin: 0;
+    cursor: pointer;
+    box-shadow: none;
+}
+.hayd-ficha .hf-escolas-magia button.hf-escola:focus-visible { outline: 1px solid var(--hf-escola); outline-offset: 1px; }
+/* Fora das escolas da classe: apagada, ainda clicável no cadeado aberto */
+.hayd-ficha .hf-escolas-magia .hf-escola.hf-escola-off {
+    color: var(--hf-texto-3);
+    background: transparent;
+    border-color: var(--hf-linha-forte);
+}
+.hayd-ficha .hf-escolas-magia .hf-escola.hf-escola-off .hf-escola-ponto { background: var(--hf-texto-3); box-shadow: none; }
+.hayd-ficha .hf-escolas-magia button.hf-escola.hf-escola-off:hover { color: var(--hf-escola); border-color: color-mix(in srgb, var(--hf-escola) 40%, transparent); }
+.hayd-ficha .hf-escolas-aviso { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--hf-ouro); }
+.hayd-ficha .hf-escolas-liberar { flex: 0 0 auto; width: 22px; height: 22px; color: var(--hf-texto-3); }
+.hayd-ficha button.hf-escolas-limitar {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    height: 22px;
+    margin: 0;
+    padding: 0 8px;
+    font-size: 11px;
+    color: var(--hf-texto-3);
+    background: transparent;
+    border: 1px dashed var(--hf-linha-forte);
+    border-radius: 8px;
+    box-shadow: none;
+}
+.hayd-ficha button.hf-escolas-limitar:hover { color: var(--hf-texto); border-color: var(--hf-texto-3); }
+/* Magia de escola que a classe não tem: só um aviso no nome */
+.hayd-ficha .hf-marca-fora-escola { color: var(--hf-ouro); }
+
 /* Arrastar para ordenar as categorias: o chip agarrado flutua acima dos outros */
 .hayd-ficha .hf-layout-grupo { position: relative; } /* referência do offsetLeft/Top dos chips */
 .hayd-ficha .hf-layout-combate button.hf-layout-chip { touch-action: none; cursor: grab; padding-left: 6px; }
