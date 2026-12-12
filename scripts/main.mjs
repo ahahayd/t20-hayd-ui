@@ -22,6 +22,7 @@ import { aplicarTomDaMensagem, agendarCorrecaoContrasteChat } from "./chat-contr
 import { variacoesDaCor, estruturarCartoes, organizarEfeitosDeUso, marcarPrivacidade } from "./chat-cartoes.mjs";
 import { registrarTokenizer } from "./tokenizer.mjs";
 import { registrarBonusManual } from "./bonus-manual.mjs";
+import { registrarEscolasFichaSistema } from "./escolas-ficha-sistema.mjs";
 
 const MODULE_ID = "t20-hayd-ui";
 const SYSTEM_ID = "tormenta20";
@@ -1595,3 +1596,4 @@ Hooks.on("renderSettingsConfig", (_app, element) => {
 });
 
 registrarBonusManual();
+registrarEscolasFichaSistema();

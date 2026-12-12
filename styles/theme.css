@@ -3546,3 +3546,186 @@ body.t20a-dice-tray:has(#interface.theme-light) .dice-tray input[type=text] {
     color: #c9a96b !important;
     font-weight: 700;
 }
+
+
+/* ---- Escolas limitadas na ficha padrão do sistema ------------------------- */
+/* Ver scripts/escolas-ficha-sistema.mjs. Cartão no mesmo desenho dos blocos de
+ * círculo; tokens do tema (claro/escuro) com recuo para a cor do texto. */
+.tormenta20.sheet.actor .hfe-escolas {
+    display: block;
+    margin: 8px 0;
+    padding: 0;
+    list-style: none;
+    overflow: hidden;
+    color: var(--t20a-text-primary, inherit);
+    background: var(--t20a-bg-surface, color-mix(in srgb, currentColor 4%, transparent));
+    border: 1px solid var(--t20a-border, color-mix(in srgb, currentColor 18%, transparent));
+    border-radius: 6px;
+}
+.tormenta20.sheet.actor .hfe-escolas-cab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--t20a-bg-elevated, color-mix(in srgb, currentColor 8%, transparent));
+    border-bottom: 1px solid var(--t20a-border, color-mix(in srgb, currentColor 18%, transparent));
+}
+.tormenta20.sheet.actor .hfe-escolas-titulo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--t20a-text-secondary, inherit);
+}
+.tormenta20.sheet.actor .hfe-escolas-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+}
+.tormenta20.sheet.actor .hfe-escolas-linha {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 24px;
+}
+.tormenta20.sheet.actor .hfe-escolas-classe {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    min-width: 110px;
+    font-weight: 700;
+    font-size: 13px;
+}
+.tormenta20.sheet.actor .hfe-escolas-conta {
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--t20a-text-secondary, inherit);
+    border: 1px solid var(--t20a-border, color-mix(in srgb, currentColor 25%, transparent));
+    border-radius: 8px;
+}
+.tormenta20.sheet.actor .hfe-escolas-conta.hfe-escolas-falta { color: #e0a63a; border-color: color-mix(in srgb, #e0a63a 55%, transparent); }
+.tormenta20.sheet.actor .hfe-escolas-chips {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+.tormenta20.sheet.actor .hfe-escolas-aviso {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #e0a63a;
+}
+
+/* Escola: ponto + nome; o texto segue o tema, a cor da escola fica no ponto e na borda */
+.tormenta20.sheet.actor .hfe-escola {
+    --hfe-escola: currentColor;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 5px;
+    width: auto;
+    height: 22px;
+    margin: 0;
+    padding: 0 8px 0 7px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+    color: inherit;
+    background: color-mix(in srgb, var(--hfe-escola) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--hfe-escola) 60%, transparent);
+    border-radius: 11px;
+    box-shadow: none;
+}
+.tormenta20.sheet.actor button.hfe-escola { cursor: pointer; transition: opacity 120ms ease, background 120ms ease; }
+.tormenta20.sheet.actor button.hfe-escola:hover { background: color-mix(in srgb, var(--hfe-escola) 26%, transparent); }
+.tormenta20.sheet.actor button.hfe-escola:focus-visible { outline: 1px solid var(--hfe-escola); outline-offset: 1px; }
+.tormenta20.sheet.actor .hfe-escola.hfe-escola-off {
+    background: transparent;
+    border-color: var(--t20a-border, color-mix(in srgb, currentColor 22%, transparent));
+    opacity: 0.55;
+}
+.tormenta20.sheet.actor .hfe-escola.hfe-escola-off:hover { opacity: 1; background: transparent; }
+.tormenta20.sheet.actor .hfe-escola.hfe-escola-off .hfe-escola-ponto { background: currentColor; box-shadow: none; opacity: 0.5; }
+.tormenta20.sheet.actor .hfe-escola-ponto {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    margin: 0 5px 0 0;
+    border-radius: 50%;
+    background: var(--hfe-escola, currentColor);
+    box-shadow: 0 0 4px var(--hfe-escola, transparent);
+    vertical-align: 1px;
+}
+.tormenta20.sheet.actor .hfe-escola .hfe-escola-ponto { margin: 0; }
+
+/* Lápis (editar/concluir) e X (tirar a limitação) */
+.tormenta20.sheet.actor .hfe-escolas-icone {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    color: var(--t20a-text-secondary, inherit);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: color 120ms ease, background 120ms ease;
+}
+.tormenta20.sheet.actor .hfe-escolas-icone:hover {
+    color: var(--t20a-text-primary, inherit);
+    background: var(--t20a-bg-input-hover, color-mix(in srgb, currentColor 10%, transparent));
+}
+.tormenta20.sheet.actor .hfe-escolas-lapis.ativo { color: #6fcf8a; }
+.tormenta20.sheet.actor .hfe-escolas-liberar:hover { color: #e0645a; }
+
+.tormenta20.sheet.actor .hfe-escolas-adicionar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--t20a-border, color-mix(in srgb, currentColor 18%, transparent));
+}
+.tormenta20.sheet.actor button.hfe-escolas-limitar {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    height: 24px;
+    margin: 0;
+    padding: 0 10px;
+    font-size: 12px;
+    color: var(--t20a-text-secondary, inherit);
+    background: transparent;
+    border: 1px dashed var(--t20a-border-strong, color-mix(in srgb, currentColor 35%, transparent));
+    border-radius: 12px;
+    box-shadow: none;
+    cursor: pointer;
+}
+.tormenta20.sheet.actor button.hfe-escolas-limitar:hover { color: var(--t20a-text-primary, inherit); border-style: solid; }
+
+/* Na lista: ponto da escola na coluna e aviso nas magias de fora */
+.tormenta20.sheet.actor .item-type > .hfe-escola-ponto { margin-right: 6px; }
+.tormenta20.sheet.actor .hfe-fora-escola { margin-left: 4px; font-size: 0.95em; color: #e0a63a; }
+
+.hfe-escola-abj { --hfe-escola: #5fa8ff; }
+.hfe-escola-adv { --hfe-escola: #b39dff; }
+.hfe-escola-con { --hfe-escola: #e0b04a; }
+.hfe-escola-enc { --hfe-escola: #ff7ac3; }
+.hfe-escola-evo { --hfe-escola: #ff6a3d; }
+.hfe-escola-ilu { --hfe-escola: #b06bff; }
+.hfe-escola-nec { --hfe-escola: #6cc067; }
+.hfe-escola-tra { --hfe-escola: #3fc1b5; }
