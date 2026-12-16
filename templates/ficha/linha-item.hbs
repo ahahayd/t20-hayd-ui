@@ -14,7 +14,8 @@
 				{{#if item.deMago}}<i class="hf-marca hf-marca-grimorio fa-solid fa-book-skull" data-tooltip="{{localize 'T20A.Ficha.GrimorioMarca'}}"></i>{{/if}}
 				{{#if item.foraEscola}}<i class="hf-marca hf-marca-fora-escola fa-solid fa-circle-exclamation" data-tooltip="{{item.foraEscola}}"></i>{{/if}}
 				{{#if item.marcarMagia}}<i class="hf-marca hf-marca-magia fa-solid fa-wand-sparkles" data-tooltip="{{localize 'T20A.Ficha.MagiaRotulo'}}"></i>{{/if}}
-				{{item.nome}}{{#if item.guardado}} <i class="fa-solid fa-box-archive" data-tooltip="{{localize 'T20A.Ficha.Guardado'}}"></i>{{/if}}
+				{{!-- Marcador de guardado só onde o botão de guardar (coluna de controles) não aparece: fora do Inventário ou sem edição --}}
+				{{item.nome}}{{#if (and item.guardado (not (and @root.hf.editavel (eq colunas "inventario"))))}} <i class="fa-solid fa-box-archive" data-tooltip="{{localize 'T20A.Ficha.Guardado'}}"></i>{{/if}}
 			</span>
 			{{#if (or (eq colunas "acoes") (eq colunas "acoes-execucao"))}}
 				{{#if (or item.alcance item.duracao)}}<span class="hf-item-sub">{{item.alcance}}{{#if (and item.alcance item.duracao)}} · {{/if}}{{item.duracao}}</span>{{/if}}
