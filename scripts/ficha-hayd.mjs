@@ -210,6 +210,25 @@ const DEUSES = [
     "Tenebra", "Thwor", "Thyatis", "Valkaria", "Wynna"
 ];
 const SVG_DEUSES = new Map();
+let contadorSvgDeus = 0;
+
+/**
+ * Cópia do SVG do deus com ids únicos por instância. Os arquivos têm ids fixos
+ * (ex.: mask "dm-<deus>"); com duas fichas abertas, ids repetidos faziam uma
+ * usar a máscara da outra (quadrado branco ao minimizar).
+ */
+function svgDeusUnico(svg) {
+    if (!svg) return null;
+    const sufixo = `-hf${++contadorSvgDeus}`;
+    const ids = new Set([...svg.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
+    if (!ids.size) return svg;
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const alt = [...ids].map(esc).join("|");
+    return svg
+        .replace(new RegExp(`\\bid="(${alt})"`, "g"), `id="$1${sufixo}"`)
+        .replace(new RegExp(`url\\(\\s*(['"]?)#(${alt})\\1\\s*\\)`, "g"), `url($1#$2${sufixo}$1)`)
+        .replace(new RegExp(`((?:xlink:)?href=")#(${alt})"`, "g"), `$1#$2${sufixo}"`);
+}
 
 /**
  * Especialidade de um Ofício ("Ofício: Alquimia" ou "Ofício (Alquimia)" → "Alquimia"),
@@ -872,7 +891,7 @@ function criarClasseFicha(Base) {
                 classes,
                 origem: sys.detalhes.origem,
                 divindade: sys.detalhes.divindade,
-                iconeDeus: SVG_DEUSES.get(sys.detalhes.divindade?.trim()) ?? null
+                iconeDeus: svgDeusUnico(SVG_DEUSES.get(sys.detalhes.divindade?.trim()))
             };
         }
 
