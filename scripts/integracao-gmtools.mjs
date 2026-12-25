@@ -27,13 +27,122 @@ function api() {
     return automacoes;
 }
 
+/** A API dos parceiros não depende das automações: basta o módulo ativo. */
+function apiParceiros() {
+    const mod = game.modules.get(GMTOOLS_ID);
+    return mod?.active ? mod.api?.parceiros ?? null : null;
+}
+
+const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
+
+/**
+ * O que dá para acionar de um parceiro, com o item que ele pôs na ficha.
+ * Poder passivo (Sentidos Aguçados) também é item, mas não há o que usar nele.
+ */
+function usaveisDoParceiro(actor, x) {
+    return x.beneficios.filter((b) => b.usavel).map((b) => {
+        const item = actor.items.find((i) => {
+            const marca = i.flags?.[GMTOOLS_ID]?.parceiro;
+            return marca?.item && marca.id === x.id && marca.beneficio === b.id;
+        });
+        const { execucao, custo } = item?.system?.ativacao ?? {};
+        if (!item || (b.tipo === "poder" && (!execucao || execucao === "passive") && !(Number(custo) > 0))) return null;
+        const acao = CONFIG.T20?.abilityActivationTypes?.[execucao];
+        return {
+            id: b.id, nome: item.name, img: item.img, gasto: !!b.usos?.gasto,
+            sub: [acao ? game.i18n.localize(acao) : "", Number(custo) > 0 ? `${custo} PM` : "", b.usos ? `${b.usos.restam}/${b.usos.total}` : ""].filter(Boolean).join(" · ")
+        };
+    }).filter(Boolean);
+}
+
+/** Janelinha ao passar o mouse: o que o parceiro dá, com o que não vale agora apagado. */
+function dicaDoParceiro(x, estado, usaveis) {
+    const sub = [x.rotuloNivel, x.rotuloTipos, estado, x.ferido && !x.morto ? game.i18n.localize("T20A.Ficha.ParceiroFerido") : ""].filter(Boolean).join(" · ");
+    const linhas = x.beneficios.map((b) => `<li${b.vale && !b.usos?.gasto ? "" : ' class="apagado"'}>${esc(b.texto)}${b.nota ? ` <em>${esc(b.nota)}</em>` : ""}${b.usos ? ` <b>${b.usos.restam}/${b.usos.total}</b>` : ""}</li>`).join("");
+    return `<strong>${esc(x.nome)}</strong>${sub ? `<small>${esc(sub)}</small>` : ""}${linhas ? `<ul>${linhas}</ul>` : x.nota ? `<p>${esc(x.nota)}</p>` : ""}${usaveis.length ? `<footer><i class="fa-solid fa-bolt"></i> ${esc(game.i18n.localize("T20A.Ficha.ParceiroUsar"))}</footer>` : ""}`;
+}
+
+/**
+ * Parceiros do personagem para o painel do botão. O GMTools conta o que vale;
+ * aqui só entra o que é de desenho (resumo curto, selo, situação).
+ */
+function lerParceiros(actor) {
+    const p = apiParceiros();
+    if (!p?.listar || !p.vagas) return null;
+    const situacao = (x) => {
+        if (x.morto) return game.i18n.localize("T20A.Ficha.ParceiroMorto");
+        if (x.emprestadoPara) return game.i18n.format("T20A.Ficha.ParceiroCom", { nome: x.emprestadoPara.nome });
+        if (x.alemDoLimite) return game.i18n.localize("T20A.Ficha.ParceiroSobra");
+        if (!x.emCena) return game.i18n.localize("T20A.Ficha.ParceiroFora");
+        return x.emprestadoDe ? game.i18n.format("T20A.Ficha.ParceiroDe", { nome: x.emprestadoDe.nome }) : "";
+    };
+    const mudaDeMao = (x) => {
+        if (!p.passarPerguntando) return "";
+        if (x.emprestadoDe || x.emprestadoPara) return game.i18n.localize("T20A.Ficha.ParceiroDevolver");
+        return x.emCena && !x.morto ? game.i18n.localize("T20A.Ficha.ParceiroPassar") : "";
+    };
+    const lista = p.listar(actor).map((x) => {
+        const estado = situacao(x);
+        const valendo = x.beneficios.filter((b) => b.vale).map((b) => b.texto);
+        const usaveis = p.usar && actor.isOwner ? usaveisDoParceiro(actor, x) : [];
+        return {
+            ...x,
+            classe: x.ativo ? "ativo" : x.alemDoLimite ? "sobra" : "fora",
+            selo: x.morto ? "fa-skull" : x.ferido ? "fa-heart-crack" : x.alemDoLimite ? "fa-triangle-exclamation" : "",
+            resumo: x.ativo
+                ? valendo.join(" · ") || (x.montavel && !x.montado ? game.i18n.localize("T20A.Ficha.ParceiroDesmontado") : x.rotuloTipos)
+                : estado,
+            mudaDeMao: mudaDeMao(x),
+            usaveis,
+            semUsos: usaveis.every((u) => u.gasto),
+            dica: dicaDoParceiro(x, estado, usaveis)
+        };
+    });
+    // Quem só observa a ficha não abre a página, mas vê a lista
+    return { lista, vagas: p.vagas(actor), podeAbrir: !!actor.isOwner, visivel: !!actor.isOwner || lista.length > 0 };
+}
+
+/** Os usos de um parceiro agora, para a ficha perguntar qual quando há mais de um. */
+export function usosDoParceiro(actor, id) {
+    const x = apiParceiros()?.listar?.(actor).find((y) => y.id === id);
+    return x ? usaveisDoParceiro(actor, x) : [];
+}
+
+/** Algum uso gasto que volta com o combate? Então a ficha se redesenha na virada. */
+export function temUsoDeParceiroGasto(actor) {
+    return !!apiParceiros()?.listar?.(actor).some((p) => p.beneficios.some((b) => b.usos?.gasto));
+}
+
+/** O item foi posto na ficha por um parceiro? */
+export function ehDeParceiro(item) {
+    return !!item.flags?.[GMTOOLS_ID]?.parceiro;
+}
+
+export function abrirParceiros(actor) {
+    apiParceiros()?.abrir?.(actor);
+}
+
+/** Botões de cada parceiro no painel. */
+export async function agirNoParceiro(actor, { hfParcAcao: acao, id, ben }) {
+    const p = apiParceiros();
+    if (!p) return;
+    const parceiro = p.listar(actor).find((x) => x.id === id);
+    if (!parceiro) return;
+    if (acao === "usar") await p.usar(actor, id, ben);
+    else if (acao === "montar") await p.montar(actor, id);
+    else if (acao === "cena") await p.porEmCena(actor, id, !parceiro.emCena);
+    else if (acao === "passar") await p.passarPerguntando(actor, id);
+}
+
 /**
  * O que a ficha deve mostrar deste ator. Devolve `null` quando não há nada,
  * para o template não abrir barra vazia.
  */
 export function ferramentasGMTools(actor) {
+    if (!actor) return null;
+    const parceiros = lerParceiros(actor);
     const a = api();
-    if (!actor || !a) return null;
+    if (!a) return parceiros ? { parceiros } : null;
 
     const eng = a.engenhocas;
     const temEngenhoqueiro = !!eng?.temEngenhoqueiro?.(actor);
@@ -65,8 +174,8 @@ export function ferramentasGMTools(actor) {
         }
         : null;
 
-    if (!engenhocas && !automacoes && !escriba && !grimorio) return null;
-    return { engenhocas, automacoes, escriba, grimorio };
+    if (!engenhocas && !automacoes && !escriba && !grimorio && !parceiros) return null;
+    return { engenhocas, automacoes, escriba, grimorio, parceiros };
 }
 
 /**

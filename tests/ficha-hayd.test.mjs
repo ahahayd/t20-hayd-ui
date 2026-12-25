@@ -185,3 +185,20 @@ test("chave do retrato alterna a arte sem redesenhar e grava no lugar certo", ()
         }
     }
 });
+
+test("os parceiros do GMTools têm botão com painel no Combate e nos Poderes", () => {
+    for (const aba of ["aba-combate.hbs", "aba-poderes.hbs"]) {
+        assert.match(templates[aba], /parceiros=true/, `${aba}: falta o botão`);
+        assert.doesNotMatch(templates[aba], /ficha\/parceiros\.hbs"/, `${aba}: o painel vive na barra, sem ocupar a aba`);
+    }
+    assert.match(templates["ferramentas.hbs"], /ficha\/parceiros\.hbs"/);
+    // Sem parceiros não há painel: o botão abre a página direto
+    assert.match(templates["parceiros.hbs"], /\{\{#if hf\.gm\.parceiros\.lista\.length\}\}/);
+    for (const acao of new Set([...templates["parceiros.hbs"].matchAll(/data-hf-parc-acao="([\w-]+)"/g)].map((m) => m[1]))) {
+        assert.ok(integracao.includes(`acao === "${acao}"`), `falta tratar a ação ${acao}`);
+    }
+    // Um acesso só: a patinha do topo sai desta ficha
+    assert.match(ficha, /b\.class !== "t20g-parc-header"/);
+    // Quem só observa também abre o painel para ler
+    assert.match(ficha, /_disableFields\(form\) \{[\s\S]{0,200}\.hf-gm-parceiros"/);
+});

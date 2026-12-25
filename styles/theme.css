@@ -3729,3 +3729,14 @@ body.t20a-dice-tray:has(#interface.theme-light) .dice-tray input[type=text] {
 .hfe-escola-ilu { --hfe-escola: #b06bff; }
 .hfe-escola-nec { --hfe-escola: #6cc067; }
 .hfe-escola-tra { --hfe-escola: #3fc1b5; }
+
+/* O que o parceiro dá, ao passar o mouse (a dica do Foundry vive fora da ficha) */
+#tooltip.hf-parc-dica, .locked-tooltip.hf-parc-dica { max-width: 300px; padding: 8px 12px; text-align: left; }
+.hf-parc-dica strong { display: block; font-size: 14px; }
+.hf-parc-dica small { display: block; opacity: 0.7; }
+.hf-parc-dica ul { margin: 6px 0 0; padding: 0 0 0 16px; }
+.hf-parc-dica li { margin: 2px 0; }
+.hf-parc-dica li.apagado { opacity: 0.5; }
+.hf-parc-dica li b { margin-left: 3px; }
+.hf-parc-dica p { margin: 6px 0 0; }
+.hf-parc-dica footer { margin-top: 6px; font-size: 12px; opacity: 0.75; }

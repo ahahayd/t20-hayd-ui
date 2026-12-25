@@ -18,7 +18,8 @@
 
 import { modoOrigemPoderes, abrirOrganizadorComAviso, etiquetaDaOrigem } from "./origem-poderes.mjs";
 import {
-    ferramentasGMTools, abrirPainelEngenhocas, resetarEngenhocas, abrirPainelAutomacoes, abrirEscriba, abrirGrimorio, ehMagiaDeMago
+    ferramentasGMTools, abrirPainelEngenhocas, resetarEngenhocas, abrirPainelAutomacoes, abrirEscriba, abrirGrimorio, ehMagiaDeMago,
+    abrirParceiros, agirNoParceiro, usosDoParceiro, ehDeParceiro, temUsoDeParceiroGasto
 } from "./integracao-gmtools.mjs";
 import { MOEDAS, gastar, receber, totalEmTC } from "./carteira.mjs";
 import { ESCOLAS, escolasDoAtor, magiaForaDasEscolas, alternarEscola, limitarClasse, liberarClasse } from "./escolas-magia.mjs";
@@ -443,6 +444,15 @@ Hooks.on("updateActor", (actor, mudancas) => {
     }
 });
 
+// "1x por rodada" de um parceiro volta na virada: a ficha aberta acompanha
+for (const evento of ["updateCombat", "deleteCombat"]) {
+    Hooks.on(evento, () => {
+        for (const app of Object.values(ui.windows)) {
+            if (ehFichaHayd(app) && temUsoDeParceiroGasto(app.actor)) app.render(false);
+        }
+    });
+}
+
 /**
  * Registra a ficha. Precisa rodar depois do init do sistema, que é quem
  * cria a ActorSheetT20Character que ela estende.
@@ -467,6 +477,7 @@ export async function registrarFichaHayd() {
         `${TEMPLATES}/linha-item.hbs`,
         `${TEMPLATES}/secao-itens.hbs`,
         `${TEMPLATES}/ferramentas.hbs`,
+        `${TEMPLATES}/parceiros.hbs`,
         `${TEMPLATES}/aba-combate.hbs`,
         `${TEMPLATES}/aba-inventario.hbs`,
         `${TEMPLATES}/aba-poderes.hbs`,
@@ -635,6 +646,8 @@ function criarClasseFicha(Base) {
         _busca = {};
         /** Filtro de aprimoramentos por aba: "", "mel" ou "enc" (só na memória da janela). */
         _filtroAprim = {};
+        /** Painel de parceiros aberto? Continua assim quando a ficha se redesenha. */
+        _parceirosAberto = false;
 
         constructor(...args) {
             super(...args);
@@ -662,6 +675,11 @@ function criarClasseFicha(Base) {
 
         get layout() {
             return "character-base";
+        }
+
+        /** O acesso aos parceiros fica nas abas Combate e Poderes: sai do topo da janela. */
+        _getHeaderButtons() {
+            return super._getHeaderButtons().filter((b) => b.class !== "t20g-parc-header");
         }
 
         get desbloqueada() {
@@ -697,6 +715,10 @@ function criarClasseFicha(Base) {
             // Grimório do mago (t20-hayd-gmtools): contado uma vez, lido por cada linha de magia
             const gm = ferramentasGMTools(actor);
             this._resumoGrimorio = gm?.grimorio ?? null;
+            if (gm?.parceiros) {
+                if (!gm.parceiros.lista.length) this._mostrarParceiros(false);
+                gm.parceiros.aberto = this._parceirosAberto;
+            }
             // Escolas limitadas (Bardo, Druida, homebrew): lidas uma vez, usadas por cada magia
             this._escolas = escolasDoAtor(actor);
             this._textoEscolas = [...this._escolas.permitidas].map((k) => localizar(CONFIG.T20?.spellSchools?.[k] ?? k)).join(", ");
@@ -961,6 +983,7 @@ function criarClasseFicha(Base) {
                 maos: item.type === "arma" ? Number(sys.equipado) || 0 : 0,
                 engenhoca,
                 emCombate: this._emCombate(item, execucao),
+                deParceiro: ehDeParceiro(item),
                 origem: this._origemPoderes ? etiquetaDaOrigem(item) : "",
                 marcarEngenhoca: engenhoca && this._marcarEngenhoca,
                 marcarMagia: item.type === "magia" && !engenhoca && this._marcarEngenhoca,
@@ -1403,12 +1426,17 @@ function criarClasseFicha(Base) {
             const tipos = CONFIG.T20.powerType ?? {};
             const tipoDe = (l) => this.actor.items.get(l.id).system.tipo;
             const porTipo = TIPOS_PODER.map((tipo) => this._secao(tipo, localizar(tipos[tipo] ?? tipo), "fa-solid fa-fire",
-                poderes.filter((l) => tipoDe(l) === tipo), estado, {
+                poderes.filter((l) => !l.deParceiro && tipoDe(l) === tipo), estado, {
                     aba: "poderes", colunas: "poderes", criar: "poder", criarTipo: tipo
                 }));
             const conhecidos = new Set(TIPOS_PODER);
-            const outros = poderes.filter((l) => !conhecidos.has(tipoDe(l)));
+            const outros = poderes.filter((l) => !l.deParceiro && !conhecidos.has(tipoDe(l)));
             if (outros.length) porTipo.push(this._secao("outros", localizar("T20A.Ficha.Outros"), "fa-solid fa-fire", outros, estado, {
+                aba: "poderes", colunas: "poderes"
+            }));
+            // O que veio de um parceiro não se mistura aos poderes do personagem
+            const deParceiros = poderes.filter((l) => l.deParceiro);
+            if (deParceiros.length) porTipo.push(this._secao("parceiros", localizar("T20A.Ficha.ParceirosPoderes"), "fa-solid fa-paw", deParceiros, estado, {
                 aba: "poderes", colunas: "poderes"
             }));
             return porTipo.filter((s) => s.itens.length || desbloqueada);
@@ -1878,6 +1906,23 @@ function criarClasseFicha(Base) {
                 ev.preventDefault();
                 liberarClasse(this.actor, ev.currentTarget.dataset.chave);
             });
+            ligar("[data-hf-acao='parceiros']", "click", (ev) => {
+                ev.preventDefault();
+                // Sem ninguém para listar, vai direto para onde se escolhe um
+                if (!ev.currentTarget.parentElement.querySelector(".hf-parc-painel")) return abrirParceiros(this.actor);
+                this._mostrarParceiros(!this._parceirosAberto);
+            });
+            ligar("[data-hf-acao='parceiros-pagina']", "click", (ev) => {
+                ev.preventDefault();
+                this._mostrarParceiros(false);
+                abrirParceiros(this.actor);
+            });
+            ligar("[data-hf-parc-acao]", "click", (ev) => {
+                ev.preventDefault();
+                const botao = ev.currentTarget;
+                if (botao.dataset.hfParcAcao === "usar") return this._usarParceiro(botao);
+                agirNoParceiro(this.actor, botao.dataset);
+            });
             ligar("[data-hf-acao='grimorio']", "click", (ev) => {
                 ev.preventDefault();
                 abrirGrimorio(this.actor);
@@ -2133,6 +2178,7 @@ function criarClasseFicha(Base) {
         }
 
         async close(options) {
+            this._mostrarParceiros(false);
             this._obsSubtitulo?.disconnect();
             this._obsTamanho?.disconnect();
             return super.close(options);
@@ -2193,6 +2239,7 @@ function criarClasseFicha(Base) {
                 p.classList.toggle("ativa", ativa);
                 if (ativa) animarEntrada(p);
             });
+            this._mostrarParceiros(false);
             salvarEstado(this.actor, { aba });
         }
 
@@ -2236,6 +2283,80 @@ function criarClasseFicha(Base) {
             });
             salvarEstado(this.actor, { diario });
         }
+
+        /** Abre ou fecha o painel de parceiros. Clicar fora ou apertar Esc também fecha. */
+        _mostrarParceiros(aberto) {
+            if (aberto === this._parceirosAberto) return;
+            this._parceirosAberto = aberto;
+            this._fecharUsos();
+            for (const menu of this.element?.[0]?.querySelectorAll(".hf-parc-menu") ?? []) {
+                menu.classList.toggle("aberto", aberto);
+                menu.querySelector(".hf-gm-parceiros").setAttribute("aria-expanded", String(aberto));
+                const painel = menu.querySelector(".hf-parc-painel");
+                if (aberto && painel) animarEntrada(painel);
+            }
+            const metodo = aberto ? "addEventListener" : "removeEventListener";
+            document[metodo]("pointerdown", this._foraDosParceiros, true);
+            document[metodo]("keydown", this._escDosParceiros, true);
+        }
+
+        /** A foto usa o parceiro; com mais de um uso, abre a escolha logo abaixo dela. */
+        _usarParceiro(foto) {
+            const { id } = foto.dataset;
+            const usos = usosDoParceiro(this.actor, id);
+            const usar = (ben) => {
+                this._mostrarParceiros(false);
+                agirNoParceiro(this.actor, { hfParcAcao: "usar", id, ben });
+            };
+            if (!usos.length) return;
+            if (usos.length === 1) return usar(usos[0].id);
+            const painel = foto.closest(".hf-parc-painel");
+            const aberta = painel.querySelector(".hf-parc-usos");
+            this._fecharUsos();
+            if (aberta?.dataset.id === id) return; // clicar de novo na foto fecha
+            game.tooltip.deactivate();
+            const menu = document.createElement("div");
+            menu.className = "hf-parc-usos";
+            menu.dataset.id = id;
+            for (const u of usos) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.disabled = u.gasto;
+                const img = document.createElement("img");
+                img.src = u.img;
+                img.alt = "";
+                const texto = document.createElement("span");
+                texto.append(u.nome, Object.assign(document.createElement("small"), { textContent: u.sub }));
+                b.append(img, texto);
+                b.addEventListener("click", () => usar(u.id));
+                menu.append(b);
+            }
+            const p = painel.getBoundingClientRect(), f = foto.getBoundingClientRect();
+            menu.style.top = `${Math.round(f.bottom - p.top + 3)}px`;
+            menu.style.left = `${Math.round(f.left - p.left)}px`;
+            painel.append(menu);
+            animarEntrada(menu);
+        }
+
+        /** Fecha a escolha de uso. Devolve true se havia uma aberta. */
+        _fecharUsos() {
+            const menus = this.element?.[0]?.querySelectorAll(".hf-parc-usos") ?? [];
+            menus.forEach((m) => m.remove());
+            return menus.length > 0;
+        }
+
+        _foraDosParceiros = (ev) => {
+            if (!ev.target.closest?.(".hf-parc-usos, .hf-parc-usar")) this._fecharUsos();
+            const menu = ev.target.closest?.(".hf-parc-menu");
+            if (!menu || !this.element?.[0]?.contains(menu)) this._mostrarParceiros(false);
+        };
+
+        _escDosParceiros = (ev) => {
+            if (ev.key !== "Escape") return;
+            ev.preventDefault();
+            ev.stopPropagation(); // senão o Foundry fecha a ficha junto
+            if (!this._fecharUsos()) this._mostrarParceiros(false);
+        };
 
         /** Recolhe/expande uma seção (a animação é do CSS, pela classe). */
         _alternarSecao(cabecalho) {
@@ -2392,10 +2513,10 @@ function criarClasseFicha(Base) {
 
         /* ---- Retrato: arte do personagem ou do token ---------------------- */
 
-        /** Só ver a arte não altera nada: segue valendo para quem apenas observa a ficha. */
+        /** Ver a arte ou a lista de parceiros não altera nada: segue valendo para quem apenas observa a ficha. */
         _disableFields(form) {
             super._disableFields(form);
-            for (const botao of form.querySelectorAll(".hf-retrato-ver, .hf-retrato-chave")) botao.disabled = false;
+            for (const botao of form.querySelectorAll(".hf-retrato-ver, .hf-retrato-chave, .hf-gm-parceiros")) botao.disabled = false;
         }
 
         /** Token solto aberto da cena: a arte é a dele; senão, a do protótipo. */

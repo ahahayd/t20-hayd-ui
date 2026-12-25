@@ -1,0 +1,42 @@
+{{!-- Parceiros (t20-hayd-gmtools): o botão da barra e o painel que abre preso a ele, com quem
+     acompanha o personagem. O que cada um dá aparece ao passar o mouse. --}}
+<div class="hf-parc-menu {{#if hf.gm.parceiros.aberto}}aberto{{/if}}">
+	<button type="button" class="hf-botao hf-gm-parceiros" data-hf-acao="parceiros" aria-expanded="{{#if hf.gm.parceiros.aberto}}true{{else}}false{{/if}}" aria-label="{{localize 'T20A.Ficha.Parceiros'}}"><i class="fa-solid fa-paw"></i>
+		<span>{{localize 'T20A.Ficha.Parceiros'}}</span>
+		{{#if hf.gm.parceiros.lista.length}}<b class="hf-contagem">{{hf.gm.parceiros.vagas.ocupadas}}/{{hf.gm.parceiros.vagas.total}}</b>{{/if}}</button>
+	{{#if hf.gm.parceiros.lista.length}}
+	<div class="hf-parc-painel">
+		{{#if hf.editavel}}<div class="hf-parc-topo">{{localize 'T20A.Ficha.ParceiroEmCena'}}</div>{{/if}}
+		<div class="hf-parc-lista">
+			{{#each hf.gm.parceiros.lista as |p|}}
+			<div class="hf-parc {{p.classe}}">
+				<div class="hf-parc-quem" data-tooltip-html="{{p.dica}}" data-tooltip-class="hf-parc-dica" data-tooltip-direction="LEFT">
+					{{#if (and p.usaveis.length @root.hf.editavel)}}
+					{{!-- Tem o que usar: a foto é o botão (com mais de um uso, pergunta qual) --}}
+					<button type="button" class="hf-parc-img hf-parc-usar" style="background-image: url('{{p.img}}')" data-hf-parc-acao="usar" data-id="{{p.id}}" aria-label="{{localize 'T20A.Ficha.Usar'}}: {{p.nome}}" {{#if p.semUsos}}disabled{{/if}}><b class="fa-solid fa-bolt"></b>{{#if p.selo}}<i class="fa-solid {{p.selo}}"></i>{{/if}}</button>
+					{{else}}
+					<span class="hf-parc-img" style="background-image: url('{{p.img}}')">{{#if p.selo}}<i class="fa-solid {{p.selo}}"></i>{{/if}}</span>
+					{{/if}}
+					<span class="hf-parc-info">
+						<span class="hf-parc-nome">{{p.nome}}{{#if p.rotuloNivel}} <small>{{p.rotuloNivel}}</small>{{/if}}</span>
+						<span class="hf-parc-sub">{{p.resumo}}</span>
+					</span>
+				</div>
+				{{#if @root.hf.editavel}}
+				{{#if p.montavel}}
+				<button type="button" class="hf-botao-icone {{#if p.montado}}ativo{{/if}}" data-hf-parc-acao="montar" data-id="{{p.id}}" aria-pressed="{{#if p.montado}}true{{else}}false{{/if}}" data-tooltip="{{#if p.montado}}{{localize 'T20A.Ficha.ParceiroDesmontar'}}{{else}}{{localize 'T20A.Ficha.ParceiroMontar'}}{{/if}}"><i class="fa-solid fa-horse"></i></button>
+				{{/if}}
+				{{#if p.mudaDeMao}}
+				<button type="button" class="hf-botao-icone" data-hf-parc-acao="passar" data-id="{{p.id}}" data-tooltip="{{p.mudaDeMao}}" aria-label="{{p.mudaDeMao}}"><i class="fa-solid {{#if (or p.emprestadoDe p.emprestadoPara)}}fa-rotate-left{{else}}fa-hand-holding-hand{{/if}}"></i></button>
+				{{/if}}
+				<button type="button" class="hf-parc-chave" role="switch" data-hf-parc-acao="cena" data-id="{{p.id}}" aria-checked="{{#if p.emCena}}true{{else}}false{{/if}}" aria-label="{{localize 'T20A.Ficha.ParceiroEmCena'}}: {{p.nome}}" {{#if (or p.emprestadoPara p.morto)}}disabled{{/if}}><span></span></button>
+				{{/if}}
+			</div>
+			{{/each}}
+		</div>
+		{{#if hf.gm.parceiros.podeAbrir}}
+		<button type="button" class="hf-botao hf-parc-pagina" data-hf-acao="parceiros-pagina"><i class="fa-solid fa-up-right-from-square"></i> {{localize 'T20A.Ficha.ParceirosPagina'}}</button>
+		{{/if}}
+	</div>
+	{{/if}}
+</div>

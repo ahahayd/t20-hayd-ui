@@ -44,6 +44,9 @@
 		data-tooltip="{{localize 'T20A.Ficha.GrimorioDica'}}"><i class="fa-solid fa-book-skull"></i>
 		<span>{{localize 'T20A.Ficha.Grimorio'}}</span></button>
 	{{/if}}
+	{{#if (and parceiros @root.hf.gm.parceiros.visivel)}}
+		{{> "modules/t20-hayd-ui/templates/ficha/parceiros.hbs" hf=@root.hf}}
+	{{/if}}
 	{{#if compendio}}
 		{{#if @root.hf.editavel}}
 		<a class="hf-botao" data-hf-acao="compendio" data-pack="{{compendio}}"><i class="fa-solid fa-book"></i> {{localize 'T20A.Ficha.Compendio'}}</a>

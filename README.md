@@ -42,6 +42,8 @@ Três temas visuais à escolha, por usuário:
 
 Uma ficha de personagem nova, com organização própria, inspirada na [Tidy 5e Sheets](https://github.com/kgar/foundry-vtt-tidy-5e-sheets). Para usar, abra a ficha, clique em **Configurar Ficha** no cabeçalho e escolha **Ficha Hayd**. Ela funciona mesmo com o tema desligado.
 
+Com o **T20 Hayd GMTools** ativo, as abas **Combate** e **Poderes** ganham o botão **Parceiros**, que abre um painel pequeno com quem acompanha o personagem. Passe o mouse para ver o que cada um dá e clique na foto de quem tem algo para usar; ali mesmo você põe ou tira de cena, monta, passa a outro personagem ou abre a página completa.
+
 ### Cor da ficha
 
 Clique em **"Cor da Ficha"** no cabeçalho da ficha (donos e Mestre) e escolha entre a cor **automática** do jogador dono, a cor **padrão** do mundo ou uma **cor personalizada** pelo seletor de cores. O texto se ajusta sozinho para manter contraste legível sobre qualquer cor escolhida. Nas fichas de personagem, a arte do cabeçalho acompanha a cor de destaque.
