@@ -1,5 +1,8 @@
 {
     "T20A": {
+        "Efeitos": {
+            "AteRemover": "Até remover"
+        },
         "Zapera": {
             "Acertou": "Acertou",
             "Errou": "Errou",
@@ -399,7 +402,8 @@
                 "poder": "Poder",
                 "consumivel": "Consumível",
                 "item": "Item",
-                "pericia": "Perícia"
+                "pericia": "Perícia",
+                "atributo": "Atributo"
             },
             "EfeitosDeUsoDe": "de {item}",
             "EncantosMelhorias": "Encantos e melhorias",

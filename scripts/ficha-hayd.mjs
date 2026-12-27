@@ -22,6 +22,8 @@ import {
     abrirParceiros, agirNoParceiro, usosDoParceiro, ehDeParceiro, temUsoDeParceiroGasto
 } from "./integracao-gmtools.mjs";
 import { MOEDAS, gastar, receber, totalEmTC } from "./carteira.mjs";
+import { apagarChave, itemDeMenu } from "./versao.mjs";
+import { bonusDeCdDasMagias, contarEfeitos, cuidarDosEfeitos, secoesDeEfeitos } from "./efeitos-de-uso.mjs";
 import { ESCOLAS, escolasDoAtor, magiaForaDasEscolas, alternarEscola, limitarClasse, liberarClasse } from "./escolas-magia.mjs";
 import {
     ENQUADRAMENTO_PADRAO, ENQUADRAMENTO_RETRATO, ZOOM_MIN, ZOOM_MAX, normalizarEnquadramento, arrastarEnquadramento
@@ -775,7 +777,7 @@ function criarClasseFicha(Base) {
                 deslocamento: this._deslocamentoCurto(),
                 subtitulo: this._subtitulo(actor),
                 carga: { ...carga, pctVisual: Math.clamp(carga.pct ?? 0, 0, 100) },
-                cd: (sys.attributes.cd ?? 10) + (sys.atributos[sys.attributes.conjuracao]?.value ?? 0),
+                cd: (sys.attributes.cd ?? 10) + (sys.atributos[sys.attributes.conjuracao]?.value ?? 0) + bonusDeCdDasMagias(actor),
                 conjuracao: sys.attributes.conjuracao,
                 favoritos: this._favoritosOrdenados(itensLinha),
                 fixados: this._ordenarPorFlag(itensLinha.filter((l) => l.fixado), FLAG_ORDEM_FIXADOS),
@@ -809,6 +811,7 @@ function criarClasseFicha(Base) {
             hf.gm = gm;
             hf.escolasMagia = this._painelEscolas(desbloqueada && actor.isOwner);
             data.hf = hf;
+            data.effects = await secoesDeEfeitos(actor, data.effects);
             // A lista de perícias do sistema mostra os controles de edição
             // quando editMode é verdadeiro: o cadeado da ficha faz esse papel.
             data.editMode = desbloqueada;
@@ -865,7 +868,7 @@ function criarClasseFicha(Base) {
                 rotulo: localizar(rotulos[id][0]),
                 icone: rotulos[id][1],
                 ativa: id === ativa,
-                contagem: id === "efeitos" ? actor.effects.size : null
+                contagem: id === "efeitos" ? contarEfeitos(actor) : null
             }));
         }
 
@@ -1148,10 +1151,7 @@ function criarClasseFicha(Base) {
         async _restaurarLayoutCombate() {
             const { modelo } = this._lerLayoutCombate();
             const base = `flags.${MODULE_ID}.${FLAG_LAYOUT_COMBATE}`;
-            await this.actor.update({
-                [`${base}.ocultas.-=${modelo}`]: null,
-                [`${base}.ordem.-=${modelo}`]: null
-            });
+            await this.actor.update({ ...apagarChave(`${base}.ocultas.${modelo}`), ...apagarChave(`${base}.ordem.${modelo}`) });
         }
 
         /** Grava a ordem das categorias do modelo atual (ids de todos os grupos do painel). */
@@ -1704,6 +1704,7 @@ function criarClasseFicha(Base) {
             if (!root || (this.actor.limited && !game.user.isGM)) return;
             const ligar = (seletor, evento, fn) =>
                 root.querySelectorAll(seletor).forEach((el) => el.addEventListener(evento, fn));
+            cuidarDosEfeitos(root);
 
             // Navegação: só DOM, nada de redesenhar a ficha
             ligar("[data-hf-aba]", "click", (ev) => this._trocarAba(ev.currentTarget.dataset.hfAba));
@@ -2001,7 +2002,7 @@ function criarClasseFicha(Base) {
                     icon: '<i class="fa-solid fa-trash"></i>',
                     callback: (el) => itemDe(el)?.deleteDialog()
                 }
-            ], { jQuery: false, fixed: true });
+            ].map(itemDeMenu), { jQuery: false, fixed: true });
         }
 
         /** Mostra só as perícias cujo nome ou sigla do atributo contém o texto. */

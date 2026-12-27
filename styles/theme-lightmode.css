@@ -1761,6 +1761,28 @@ body.t20a-theme-lightmode #context-menu.t20a-context-menu .context-group:first-c
 .tormenta20.window-app.dialog.t20a-lm .aprimoramentos-list > li > .item-name {
     min-width: 0 !important;
 }
+/* No sistema novo a linha traz o nome do efeito e a descrição num parágrafo:
+   respiro depois do custo e do nome, sem margem de parágrafo na lista. */
+.tormenta20.window-app.dialog.t20a-lm .aprimoramentos-list > li > div.item-name {
+    padding-left: 8px !important;
+}
+.tormenta20.window-app.dialog.t20a-lm .aprimoramentos-list > li > div.item-name p {
+    margin: 0 !important;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+}
+.tormenta20.window-app.dialog.t20a-lm .aprimoramentos-list > li > div.item-name p + p {
+    margin-top: 4px !important;
+}
+.tormenta20.window-app.dialog.t20a-lm .aprimoramentos-list > li > div.item-name label {
+    display: inline !important;
+    margin: 0 0.4em 0 0 !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+}
 
 /* Melhor/Pior de 2d20 e Roll Mode lado a lado, rótulo em cima do select:
    duas linhas viram uma. O resto do formulário segue ocupando a largura toda. */
@@ -1773,14 +1795,14 @@ body.t20a-theme-lightmode #context-menu.t20a-context-menu .context-group:first-c
     flex: 1 0 100% !important;
     min-width: 0 !important;
 }
-.tormenta20.window-app.dialog.t20a-lm #ability-use-form > .form-group:has(> select:is([name=rollKeep], [name=rollMode])) {
+.tormenta20.window-app.dialog.t20a-lm #ability-use-form > .form-group:has(> select:is([name=rollKeep], [name=rollMode], [name=messageMode])) {
     flex: 1 1 calc(50% - 4px) !important;
     flex-direction: column !important;
     align-items: stretch !important;
     gap: 3px !important;
     border-bottom: none !important;
 }
-.tormenta20.window-app.dialog.t20a-lm #ability-use-form > .form-group:has(> select:is([name=rollKeep], [name=rollMode])) > :is(label, select) {
+.tormenta20.window-app.dialog.t20a-lm #ability-use-form > .form-group:has(> select:is([name=rollKeep], [name=rollMode], [name=messageMode])) > :is(label, select) {
     flex: 0 0 auto !important;
     width: 100% !important;
     margin: 0 !important;

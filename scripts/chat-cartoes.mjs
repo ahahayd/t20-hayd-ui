@@ -10,6 +10,7 @@
  */
 
 import { FUNDO_MENSAGEM, razaoContrasteRGB } from "./chat-contraste.mjs";
+import { textoDaDescricao, nomeDaDescricao } from "./efeitos-de-uso.mjs";
 
 const TIPOS = {
     arma: "ataque",
@@ -24,7 +25,8 @@ const ICONES = {
     poder: "fa-solid fa-star",
     consumivel: "fa-solid fa-flask",
     item: "fa-solid fa-box-open",
-    pericia: "fa-solid fa-dice-d20"
+    pericia: "fa-solid fa-dice-d20",
+    atributo: "fa-solid fa-dice-d20"
 };
 
 /** Descrições que o usuário abriu/fechou: sobrevive a re-renders da mensagem. */
@@ -141,6 +143,21 @@ function ehPericia(card, actor) {
     return listas.some((l) => l && Object.values(l).some((p) => p?.label === nome));
 }
 
+/** Teste de atributo: sem id de item, com o nome do atributo no título (ver nome-do-atributo.mjs). */
+function ehAtributo(card) {
+    const nome = card.querySelector(":scope > header .item-name > div")?.textContent.trim();
+    return !!nome && Object.values(CONFIG.T20?.atributos ?? {}).some((a) => game.i18n.localize(a) === nome);
+}
+
+/** O item já não existe (última dose, veneno na arma): o tipo sai dos dados que o cartão guardou. */
+export function tipoPelosDados(dados) {
+    if (!dados) return null;
+    if (dados.circulo !== undefined || dados.escola !== undefined) return "magia";
+    if (dados.criticoM !== undefined || dados.empunhadura !== undefined) return "arma";
+    if (dados.armadura !== undefined) return "equipamento";
+    return dados.consume !== undefined && dados.qtd !== undefined ? "consumivel" : null;
+}
+
 function tipoDoCartao(card, actor, message) {
     // Teste de perícia: o sistema monta o cartão sem id de item (ou com a sigla
     // da perícia) e com o nome da perícia como título.
@@ -148,6 +165,9 @@ function tipoDoCartao(card, actor, message) {
     const id = card.dataset.itemId;
     const item = id ? actor?.items?.get(id) : null;
     if (item) return TIPOS[item.type] ?? "item";
+    if (!id && ehAtributo(card)) return "atributo";
+    const guardado = tipoPelosDados(message?.flags?.tormenta20?.itemData);
+    if (guardado) return TIPOS[guardado] ?? "item";
     if (card.querySelector(".chat-spend-mana")) return "magia";
     if (card.querySelector(".roll--dano")) return "ataque";
     return "item";
@@ -216,10 +236,12 @@ function agruparRolagens(card) {
             meio.push(s);
         }
         const anterior = roll.previousElementSibling;
-        return { titulo: anterior?.matches(".row") ? anterior : null, meio: [] };
+        // No Tormenta20 1.6 o título mora dentro da própria rolagem.
+        return { titulo: anterior?.matches(".row") ? anterior : roll.querySelector(".dice-flavor"), meio: [] };
     });
     const grade = el("div", "t20a-cartao-rolagens");
-    (grupos[0].titulo ?? rolagens[0]).before(grade);
+    const primeiro = grupos[0].titulo;
+    (primeiro && !rolagens[0].contains(primeiro) ? primeiro : rolagens[0]).before(grade);
     for (const [i, roll] of rolagens.entries()) {
         const { titulo, meio } = grupos[i];
         const bloco = el("div", "t20a-rolagem");
@@ -233,6 +255,15 @@ function agruparRolagens(card) {
         bloco.append(...meio, roll);
         grade.append(bloco);
     }
+}
+
+/**
+ * No Foundry v14, "Colocar Área de Efeito" batiza a região com o texto do título do cartão, que aqui
+ * leva junto a etiqueta de círculo e escola. Fica só o nome da magia.
+ */
+export function limparNomeDaRegiao(regiao) {
+    const [nome, resto] = regiao.name.split("\n");
+    if (resto !== undefined && regiao.flags?.tormenta20?.message) regiao.updateSource({ name: nome.trim() });
 }
 
 /**
@@ -394,13 +425,13 @@ function custoDaLinha(li) {
 /**
  * Nomes dos encantos, melhorias e materiais instalados no próprio item: os
  * efeitos que o t20-hayd-itens cria nele (flag do módulo) e as melhorias do
- * sistema (flags.tormenta20.upgrade). Poderes do ator (Ataque Furtivo,
+ * sistema (flags.tormenta20.upgrade; system.upgrade no 1.6). Poderes do ator (Ataque Furtivo,
  * Estilo de Uma Arma…) não entram: continuam listados no cartão.
  */
 function nomesDeMelhorias(item) {
     const nomes = new Set();
     for (const ef of item?.effects ?? []) {
-        if (!ef.flags?.["t20-hayd-itens"] && !ef.flags?.tormenta20?.upgrade) continue;
+        if (!ef.flags?.["t20-hayd-itens"] && !ef.flags?.tormenta20?.upgrade && !ef.system?.upgrade?.type) continue;
         const nome = String(ef.name ?? "").trim();
         if (!nome) continue;
         nomes.add(nome);
@@ -409,6 +440,8 @@ function nomesDeMelhorias(item) {
         const v14 = /^[^:]+:\s*(.+?)(?:\s*\(.*\))?$/.exec(nome);
         if (v14) nomes.add(v14[1].trim());
         if (item.name) nomes.add(`${item.name} - ${nome}`);
+        // Tormenta20 1.6: a linha do efeito do próprio item é só a descrição ("Precisa: +1 na margem…").
+        nomes.add(textoDaDescricao(ef));
     }
     nomes.delete("");
     return [...nomes];
@@ -432,6 +465,8 @@ function resumirEfeitosDeUso(card, message, item, nomeItem) {
     const lista = bloco?.querySelector(":scope > ul");
     const nomes = nomesDeMelhorias(item);
     if (!lista || !nomes.length) return;
+    // Sem ataque nem dano, o cartão é o do próprio encanto: o resumo esconderia o que ele fez.
+    if (!message.rolls?.length) return;
     const itens = [...lista.children].filter(li => ehMelhoria(li, nomes));
     if (!itens.length) return;
 
@@ -501,7 +536,7 @@ function separarAprimoramentos(card, item) {
     const bloco = card.querySelector(":scope > .card-upgrades");
     const lista = bloco?.querySelector(":scope > ul");
     if (!lista?.children.length || !item?.effects) return;
-    const proprios = [...item.effects].map(ef => normalizarEfeito(ef.name)).filter(Boolean);
+    const proprios = [...item.effects].flatMap(ef => [ef.name, textoDaDescricao(ef)]).map(normalizarEfeito).filter(Boolean);
     const ehDaMagia = (li) => {
         const t = normalizarEfeito(textoDaLinha(li));
         return !!t && proprios.some(n => t === n || t.startsWith(n) || n.startsWith(t));
@@ -532,12 +567,12 @@ function separarAprimoramentos(card, item) {
 /*  Efeitos sem custo por último, sem o "0 PM"                                 */
 /* -------------------------------------------------------------------------- */
 
-/** A linha não custa PM ("0 PM:" ou custo vazio)? "Truque:" não conta. */
+/** A linha não custa PM ("0 PM:", "—" ou custo vazio)? "Truque:" não conta. */
 function semCusto(li) {
     const b = li.querySelector(".row > b:first-child");
     if (!b) return false;
     const t = b.textContent.replace(/\s+/g, " ").trim();
-    return t === "" || /^[+-]?0\s*PM\b/i.test(t);
+    return t === "" || t === "—" || /^[+-]?0\s*PM\b/i.test(t);
 }
 
 /**
@@ -611,6 +646,55 @@ function limitarEfeitos(card, message) {
     aplicar(efeitosExpandidos.has(message.id));
 }
 
+/** "Esgrima Élfica - Esgrima Élfica: +1…" → "Esgrima Élfica: +1…": o Tormenta20 1.6 põe o nome na frente de tudo. */
+export function semNomeRepetido(texto) {
+    const m = /^(\s*)(.{2,80}?) - (.+)$/s.exec(texto);
+    if (!m) return texto;
+    const [, espaco, nome, resto] = m;
+    const repete = resto.toLocaleLowerCase("pt-BR").startsWith(nome.toLocaleLowerCase("pt-BR")) && /^\s*([:.–—-]|$)/.test(resto.slice(nome.length));
+    return repete ? espaco + resto : texto;
+}
+
+/** No 1.6 o efeito de encanto se chama só "Encanto": o nome dele abre a descrição ("Bélico: +1d10…"). */
+const NOMES_DE_TIPO = new Set(["Encanto", "Melhoria", "Material Especial"]);
+
+/** "Nome - descrição" de um efeito do personagem → { nome, descricao }; null se não é uma dessas linhas. */
+export function separarNome(texto, nomes) {
+    const limpo = String(texto ?? "").replace(/\s+/g, " ").trim();
+    for (const nome of nomes) {
+        if (!limpo.startsWith(`${nome} - `)) continue;
+        const descricao = limpo.slice(nome.length + 3).trim();
+        const proprio = NOMES_DE_TIPO.has(nome) && /^(.{2,60}?):\s*(.+)$/.exec(descricao);
+        return proprio ? { nome: proprio[1], descricao: proprio[2] } : nomeDaDescricao(nome, descricao);
+    }
+    return null;
+}
+
+/**
+ * O Tormenta20 1.6 escreve a descrição inteira de cada poder usado. O cartão mostra só o nome, como
+ * no v13, e a descrição vai para a dica. Os efeitos do próprio item ficam como estão.
+ */
+function enxugarLinhasDePoder(card, actor) {
+    const linhas = card.querySelectorAll(":scope > .card-upgrades li .row");
+    if (!linhas.length) return;
+    const nomes = new Set([...(actor?.items ?? [])].flatMap(i => [...(i.effects ?? [])].map(e => e.name)));
+    for (const e of actor?.effects ?? []) nomes.add(e.name);
+    nomes.delete("");
+    for (const linha of linhas) {
+        // O molde do 1.6 deixa um espaço antes dos dois-pontos ("+1 PM :").
+        const custo = linha.querySelector(":scope > b:first-child");
+        if (custo && !custo.children.length) custo.textContent = custo.textContent.replace(/\s+/g, " ").replace(/ :/, ":").trim();
+        const no = [...linha.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
+        if (!no) continue;
+        const partes = separarNome(linha.textContent.trim().slice(custo?.textContent.trim().length ?? 0), nomes);
+        if (!partes) { no.data = semNomeRepetido(no.data); continue; }
+        while (no.nextSibling) no.nextSibling.remove();
+        const nome = el("span", partes.descricao ? "t20a-efeito-nome" : "", partes.nome);
+        if (partes.descricao) nome.dataset.tooltipText = partes.descricao;
+        no.replaceWith(" ", nome);
+    }
+}
+
 /**
  * Organiza os efeitos de uso do cartão, nos dois estilos do chat (novo e
  * legado): magias separam Aprimoramentos e Outros bônus; os demais itens
@@ -621,6 +705,7 @@ export function organizarEfeitosDeUso(message, root, actor) {
     for (const card of root.querySelectorAll(".message-content .chat-card.item-card")) {
         if (card.dataset.t20aEfeitos) continue;
         card.dataset.t20aEfeitos = "1";
+        enxugarLinhasDePoder(card, actor);
         const item = card.dataset.itemId ? actor?.items?.get(card.dataset.itemId) : null;
         if (item?.type === "magia") {
             separarAprimoramentos(card, item);

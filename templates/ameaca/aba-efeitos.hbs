@@ -47,13 +47,13 @@
 		<div class="ha-secao-corpo"><div class="ha-secao-interno">
 			<ol class="effects-list ha-lista">
 				{{#each section.effects as |effect|}}
-				<li class="effect ha-efeito {{#if effect.disabled}}desativado{{/if}}" data-effect-id="{{effect.id}}" data-effect-type="{{section.type}}">
+				<li class="effect ha-efeito {{#if effect.desligado}}desativado{{/if}}" data-effect-id="{{effect.id}}" data-effect-uuid="{{effect.uuid}}" data-effect-type="{{section.type}}">
 					<div class="ha-item-img ha-efeito-img" style="background-image: url('{{effect.img}}');"></div>
-					<span class="ha-efeito-nome">{{#if effect.flags.tormenta20.custo}}<b class="ha-etiqueta ha-etiqueta-pm">{{effect.flags.tormenta20.custo}} {{localize 'T20A.Ficha.PM'}}</b> {{/if}}{{effect.name}}</span>
-					<span class="ha-efeito-duracao">{{#if effect.flags.tormenta20.durationScene}}{{localize "T20.TimeScene"}}{{else if (and effect.duration.label (ne effect.duration.label "None"))}}{{effect.duration.label}}{{/if}}</span>
+					<span class="ha-efeito-nome">{{#if effect.custo}}<b class="ha-etiqueta ha-etiqueta-pm">{{effect.custo}} {{localize 'T20A.Ficha.PM'}}</b> {{/if}}{{effect.nome}}{{#if effect.texto}}<small class="ha-efeito-texto">{{effect.texto}}</small>{{/if}}</span>
+					<span class="ha-efeito-duracao">{{effect.duracao}}</span>
 					{{#if @root.ha.editavel}}
 					<span class="ha-controles">
-						<a class="effect-control ha-controle ha-alternador {{#unless effect.disabled}}ativo{{/unless}}" data-action="toggle" data-tooltip="{{localize 'T20.Toggle'}}"><i class="fa-solid {{#if effect.disabled}}fa-toggle-off{{else}}fa-toggle-on{{/if}}"></i></a>
+						<a class="effect-control ha-controle ha-alternador {{#unless effect.desligado}}ativo{{/unless}}" data-action="toggle" data-tooltip="{{localize 'T20.Toggle'}}"><i class="fa-solid {{#if effect.desligado}}fa-toggle-off{{else}}fa-toggle-on{{/if}}"></i></a>
 						<a class="effect-control ha-controle" data-action="edit" data-tooltip="{{localize 'T20.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></a>
 						<a class="effect-control ha-controle ha-perigo" data-action="delete" data-tooltip="{{localize 'T20.Delete'}}"><i class="fa-solid fa-trash"></i></a>
 					</span>

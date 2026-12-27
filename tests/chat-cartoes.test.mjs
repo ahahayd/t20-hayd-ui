@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { variacoesDaCor } from "../scripts/chat-cartoes.mjs";
+import { tipoPelosDados, variacoesDaCor, semNomeRepetido, separarNome } from "../scripts/chat-cartoes.mjs";
 import { FUNDO_MENSAGEM, razaoContrasteRGB } from "../scripts/chat-contraste.mjs";
 
 const raiz = new URL("../", import.meta.url);
@@ -111,4 +111,35 @@ test("efeitos sem custo vão para o fim da lista (os que gastam PM primeiro), se
     assert.match(js, /ul\.append\(\.\.\.gratis\)/);
     assert.match(js, /ordenarSemCusto\(card\);\s*limitarEfeitos\(card, message\);/);
     assert.match(css, /\.t20a-sem-custo \.row > b:first-child \{\s*display: none;/);
+});
+
+test("Tormenta20 1.6: o nome do poder não aparece duas vezes na linha do cartão", () => {
+    assert.equal(semNomeRepetido("\n Esgrima Élfica - Esgrima Élfica: +1 em ataque"), "\n Esgrima Élfica: +1 em ataque");
+    assert.equal(semNomeRepetido("Ataque Poderoso - Você sofre -2"), "Ataque Poderoso - Você sofre -2");
+    assert.equal(semNomeRepetido("Fúria - Fúria Divina: +2"), "Fúria - Fúria Divina: +2");
+    assert.equal(semNomeRepetido("Precisa: +1 na margem"), "Precisa: +1 na margem");
+});
+
+test("Tormenta20 1.6: poder usado no cartão vira nome com a descrição na dica", () => {
+    const nomes = new Set(["Esgrima Élfica", "Ataque Poderoso"]);
+    assert.deepEqual(separarNome(" Esgrima Élfica - Esgrima Élfica: +1 em ataque ", nomes), { nome: "Esgrima Élfica", descricao: "+1 em ataque" });
+    assert.deepEqual(separarNome("Ataque Poderoso - Você sofre -2", nomes), { nome: "Ataque Poderoso", descricao: "Você sofre -2" });
+    assert.equal(separarNome("Precisa: +1 na margem", nomes), null);
+    assert.deepEqual(separarNome("Encanto - Bélico: Magias de dano causam +1d10 de essência.", new Set(["Encanto"])),
+        { nome: "Bélico", descricao: "Magias de dano causam +1d10 de essência." });
+    const numerados = new Set(["Lv2 - Infusão Distante", "Lv 7- Agite Antes de Usar", "2 - Sangue dos Inimigos"]);
+    assert.deepEqual(separarNome("Lv2 - Infusão Distante - Infusão Distante: ao usar uma poção", numerados), { nome: "Infusão Distante", descricao: "ao usar uma poção" });
+    assert.deepEqual(separarNome("Lv 7- Agite Antes de Usar - Agite Antes de Usar (1d6).", numerados), { nome: "Agite Antes de Usar (1d6)", descricao: "" });
+    assert.deepEqual(separarNome("2 - Sangue dos Inimigos - Sangue dos Inimigos", numerados), { nome: "Sangue dos Inimigos", descricao: "" });
+    assert.equal(separarNome("Flanqueando", nomes), null);
+});
+
+test("cartão de item que não existe mais guarda o tipo pelos dados da mensagem", () => {
+    const comum = { qtd: 1, consume: { type: "" }, rolls: [] };
+    assert.equal(tipoPelosDados({ ...comum, tipo: "alchemy" }), "consumivel");
+    assert.equal(tipoPelosDados({ ...comum, criticoM: 20, empunhadura: "uma" }), "arma");
+    assert.equal(tipoPelosDados({ circulo: "1", escola: "evocacao" }), "magia");
+    assert.equal(tipoPelosDados({ ...comum, armadura: {} }), "equipamento");
+    assert.equal(tipoPelosDados({ rolls: [] }), null);
+    assert.equal(tipoPelosDados(undefined), null);
 });

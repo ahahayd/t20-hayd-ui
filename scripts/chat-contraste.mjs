@@ -116,7 +116,11 @@ function medirMensagem(root) {
         camada = {
             estilo,
             fundo: bg && bg[3] > 0 ? comporRGBA(bg, pai.fundo) : pai.fundo,
-            opacidade: pai.opacidade * Number(estilo.opacity)
+            opacidade: pai.opacidade * Number(estilo.opacity),
+            // Papel desenhado (o pergaminho da Cozinha): a cor dele não dá
+            // para medir. Quem pôs o papel também escolheu a cor do texto.
+            // Um fundo opaco por cima volta a ser conhecido.
+            papel: fundoDePapel(estilo) || (pai.papel === true && !(bg && bg[3] >= 1))
         };
         camadas.set(el, camada);
         return camada;
@@ -127,8 +131,8 @@ function medirMensagem(root) {
         if (!possuiTextoDireto(el) || el.closest(IGNORAR)) continue;
         // Elementos recolhidos (display: none) também são medidos: o estilo
         // computado existe e eles podem ser expandidos depois.
-        const { estilo, fundo, opacidade } = camadaDe(el);
-        if (!(opacidade > 0) || estilo.visibility === "hidden") continue;
+        const { estilo, fundo, opacidade, papel } = camadaDe(el);
+        if (papel || !(opacidade > 0) || estilo.visibility === "hidden") continue;
         const cor = corCSSParaRGBA(estilo.color);
         if (!cor) continue;
 
@@ -138,6 +142,12 @@ function medirMensagem(root) {
         correcoes.push({ el, cor: corLegivel(cor, opacidade, fundo, minimo) });
     }
     return correcoes;
+}
+
+/** O elemento é coberto por uma imagem (e não só enfeitado por um ícone)? */
+export function fundoDePapel({ backgroundImage = "none", backgroundRepeat = "repeat", backgroundSize = "auto" }) {
+    if (!/url\(/i.test(backgroundImage)) return false;
+    return backgroundRepeat !== "no-repeat" || /cover|contain|100%/.test(backgroundSize);
 }
 
 function possuiTextoDireto(el) {

@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import {
     FUNDO_MENSAGEM,
     contrasteMinimo,
+    fundoDePapel,
     corLegivel,
     corCSSParaRGBA,
     comporRGBA,
@@ -84,4 +85,13 @@ test("toda mensagem tematizada recebe o tom do Foundry e passa pelo corretor", a
 test("a classe do corretor aplica a cor calculada por cima das cores inline", async () => {
     const css = await readFile(new URL("styles/theme.css", raiz), "utf8");
     assert.match(css, /\.t20a-chat-msg \.t20a-chat-legivel \{\s*color: var\(--t20a-chat-cor-legivel\) !important;/);
+});
+
+test("papel desenhado (o pergaminho da Cozinha) não é confundido com o fundo da mensagem", () => {
+    assert.equal(fundoDePapel({ backgroundImage: 'url("pergaminho.svg")', backgroundRepeat: "repeat", backgroundSize: "400px 400px" }), true);
+    assert.equal(fundoDePapel({ backgroundImage: 'url("fundo.webp")', backgroundRepeat: "no-repeat", backgroundSize: "cover" }), true);
+    // Um ícone no canto não é papel, nem um degradê.
+    assert.equal(fundoDePapel({ backgroundImage: 'url("icone.svg")', backgroundRepeat: "no-repeat", backgroundSize: "16px" }), false);
+    assert.equal(fundoDePapel({ backgroundImage: "linear-gradient(red, blue)", backgroundRepeat: "repeat", backgroundSize: "auto" }), false);
+    assert.equal(fundoDePapel({ backgroundImage: "none" }), false);
 });

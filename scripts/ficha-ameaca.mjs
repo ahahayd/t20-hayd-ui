@@ -13,6 +13,7 @@
 
 import { aplicarDelta, listarCondicoes, lerArteMestre, dadosRetratoToken, alternarRetratoToken, arteDoRetrato } from "./ficha-hayd.mjs";
 import { ferramentasGMTools, abrirPainelAutomacoes } from "./integracao-gmtools.mjs";
+import { contarEfeitos, cuidarDosEfeitos, secoesDeEfeitos } from "./efeitos-de-uso.mjs";
 
 const MODULE_ID = "t20-hayd-ui";
 const TEMPLATES = `modules/${MODULE_ID}/templates/ameaca`;
@@ -432,7 +433,7 @@ function criarClasseFicha(Base) {
                 // Tesouro de chefão costuma ser um parágrafo inteiro: recolhido em poucas linhas, abre ao clicar
                 tesouroLongo: String(sys.detalhes.tesouro ?? "").length > 180,
                 tesouroAberto: this._abertas.has("tesouro"),
-                efeitos: actor.effects.size,
+                efeitos: contarEfeitos(actor),
                 automacoes: !!ferramentasGMTools(actor)?.automacoes,
                 condicoes: listarCondicoes(actor),
                 recolhidas: game.settings.get(MODULE_ID, SETTING_RECOLHIDAS) ?? {},
@@ -463,6 +464,7 @@ function criarClasseFicha(Base) {
             ].filter((a) => !(lateral && a.id === "pericias")).map((a) => ({ ...a, ativa: a.id === ha.aba }));
             this._aba = ha.aba;
             data.ha = ha;
+            data.effects = await secoesDeEfeitos(actor, data.effects);
             data.editMode = desbloqueada;
             return data;
         }
@@ -723,6 +725,7 @@ function criarClasseFicha(Base) {
             super.activateListeners(html);
             const root = html[0] ?? html;
             const ligar = (seletor, evento, fn) => root.querySelectorAll(seletor).forEach((el) => el.addEventListener(evento, fn));
+            cuidarDosEfeitos(root);
 
             // Só interface (abas, seções, descrições): troca classes, sem redesenhar a janela
             ligar("[data-ha-aba]", "click", (ev) => this._trocarAba(root, ev.currentTarget.dataset.haAba));

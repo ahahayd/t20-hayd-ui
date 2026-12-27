@@ -19,9 +19,12 @@ import {
 import { registrarFichaAmeaca, ehFichaAmeaca, CLASSE_AMEACA } from "./ficha-ameaca.mjs";
 import { registrarFichaMestre, ehFichaMestre, CLASSE_MESTRE } from "./ficha-mestre.mjs";
 import { aplicarTomDaMensagem, agendarCorrecaoContrasteChat } from "./chat-contraste.mjs";
-import { variacoesDaCor, estruturarCartoes, organizarEfeitosDeUso, marcarPrivacidade } from "./chat-cartoes.mjs";
+import { variacoesDaCor, estruturarCartoes, limparNomeDaRegiao, organizarEfeitosDeUso, marcarPrivacidade } from "./chat-cartoes.mjs";
+import { limparNomeDoItem } from "./efeitos-de-uso.mjs";
 import { registrarTokenizer } from "./tokenizer.mjs";
 import { registrarBonusManual } from "./bonus-manual.mjs";
+import { instalarNomeDoAtributo } from "./nome-do-atributo.mjs";
+import { instalarEquiparAmeaca } from "./equipar-ameaca.mjs";
 import { registrarEscolasFichaSistema } from "./escolas-ficha-sistema.mjs";
 
 const MODULE_ID = "t20-hayd-ui";
@@ -436,7 +439,10 @@ function aplicarPausa(html) {
         img.classList.toggle("fa-spin", girar);
     }
 }
-Hooks.on("renderItemSheet",   (app, html) => aplicarTema(app, html));
+Hooks.on("renderItemSheet", (app, html) => {
+    aplicarTema(app, html);
+    limparNomeDoItem(html instanceof HTMLElement ? html : html[0], app.item);
+});
 Hooks.on("renderApplication", (app, html) => aplicarTemaDialog(app, html));
 Hooks.on("renderApplication", (app, html) => manterJanelaDeUsoNaTela(app, html));
 
@@ -469,6 +475,8 @@ Hooks.on("closeActorSheet",   (app) => encerrarDiarioResponsivo(app));
 
 /* Chat: hook do v13 (recebe HTMLElement). O antigo "renderChatMessage" é
    depreciado no v13, avisa no console a cada mensagem e sai no v15. */
+Hooks.on("preCreateRegion", limparNomeDaRegiao);
+
 Hooks.on("renderChatMessageHTML", (message, html) => {
     if (game.system.id !== SYSTEM_ID) return;
     const root = elementoRaiz(html);
@@ -517,7 +525,8 @@ function arteDoEfeito(dados) {
 function arteDaCondicao(nome) {
     const procurado = String(nome ?? "").trim().toLowerCase();
     if (!procurado) return "";
-    const condicoes = Object.values(game.tormenta20?.conditions ?? {});
+    // O Tormenta20 1.6 não expõe mais `conditions`; lá a lista é a de status do Foundry
+    const condicoes = Object.values(game.tormenta20?.conditions ?? CONFIG.statusEffects ?? {});
     return arteDoEfeito(condicoes.find(
         c => String(c?.name ?? "").trim().toLowerCase() === procurado
     ));
@@ -1596,4 +1605,6 @@ Hooks.on("renderSettingsConfig", (_app, element) => {
 });
 
 registrarBonusManual();
+Hooks.once("setup", instalarNomeDoAtributo);
+Hooks.once("setup", instalarEquiparAmeaca);
 registrarEscolasFichaSistema();

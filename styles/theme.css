@@ -498,6 +498,26 @@
     box-shadow: 0 0 12px var(--t20a-destaque-glow);
 }
 
+/* Janelas novas do Foundry (DialogV2) com o visual da ficha: no cabeçalho o
+   botão é o próprio ícone, e a fonte de texto o trocava por um quadradinho;
+   o conteúdo também perdia a margem. */
+.t20a.application .window-header button.header-control {
+    background: none;
+    border: none;
+    box-shadow: none;
+    font-family: var(--font-awesome, "Font Awesome 6 Pro");
+    font-weight: 900;
+    letter-spacing: 0;
+}
+
+.t20a.application.dialog .window-content {
+    padding: 12px 14px;
+}
+
+.t20a.application.dialog .form-group > label {
+    line-height: 1.35;
+}
+
 /* ===== Títulos de seção (.box-title, .attribute-name) =================== */
 
 .t20a .box-title,
@@ -809,6 +829,7 @@
 }
 
 .t20a .item-create {
+    white-space: nowrap;
     color: var(--t20a-destaque-claro);
     font-family: var(--t20a-font-titulo);
     font-size: 10px;
@@ -1878,6 +1899,12 @@ body.t20a-ui #context-menu.t20a-context-menu[popover] {
     --hover-entry-background: #f0f0e0;
 }
 
+/* Os ícones em SVG do Foundry e do sistema são brancos: no cartão claro o
+   resultado da tabela ficava sem figura. */
+.t20a-chat-player .table-draw .table-results img[src$=".svg"] {
+  filter: brightness(0) opacity(0.72);
+}
+
 /* O core força --color-dark-4 na descrição de RollTables. Corrige desde o
    primeiro paint; o verificador adaptativo cuida do HTML livre dos resultados. */
 .t20a-chat-npc .table-draw .table-description,
@@ -2525,6 +2552,9 @@ body.t20a-ui #context-menu.t20a-context-menu[popover] {
     gap: 6px;
     margin: 6px 0;
 }
+
+/* Poder usado: só o nome; a descrição fica na dica. */
+.t20a-efeito-nome { cursor: help; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.18em; }
 
 .t20a-chat-novo .t20a-rolagem {
     min-width: 0;
